@@ -114,7 +114,10 @@ main { grid-column: 2; grid-row: 2; overflow: auto; padding: 1rem 1.5rem; }
 .alerts { list-style: none; margin: 0 0 1rem; padding: 0; }
 .alerts li { display: flex; gap: .5rem; align-items: center; padding: .5rem; margin-bottom: .25rem; background: #fff3c4; color: #1c1c1e; border-radius: 6px; }
 .alerts li span { flex: 1; }
-.alerts button, .today .primary { border: 1px solid #bbb; border-radius: 6px; }
+.alerts-off { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; padding: .5rem; margin-bottom: 1rem; background: #fff3c4; color: #1c1c1e; border-radius: 6px; }
+.alerts-off span:first-child { flex: 1; }
+.alerts-off .error { flex-basis: 100%; }
+.alerts button, .alerts-off button, .today .primary { border: 1px solid #bbb; border-radius: 6px; }
 .timeblock tr.next td { border-bottom: 2px solid #3b82f6; }
 .add-task { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0; }
 .add-task input { font: inherit; min-height: 2.5rem; padding: 0 .5rem; }
