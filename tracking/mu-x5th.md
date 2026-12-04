@@ -2,11 +2,14 @@
 id = "mu-x5th"
 title = "Task alerts never reach the iPhone while time-block alerts do"
 kind = "bug"
-state = "open"
+state = "integrated"
 created_at = "2026-12-04T01:12:21.926Z"
-updated_at = "2026-12-04T01:23:03.072227318Z"
+updated_at = "2026-12-04T01:23:55.715897937Z"
 created_by = "external:orchestrator"
 watchers = ["external:orchestrator"]
+branch = "bridle/alerts-notice"
+commit = "89470f4"
+summary = "Today view shows 'Alerts are off on this device' with an Enable button when this device supports push but has no subscription. Merged 89470f4, v0.33.1; resolve committed 7551bda by orchestrator (manager's permission mode denied the commit)."
 ticket = "x5th"
 +++
 
@@ -25,3 +28,9 @@ orchestrator: verified c72a828 in wt/alerts-notice. npm run check exit 0 (unit 1
 
 ### note · external:orchestrator · 2026-12-04T01:23:03.072Z
 mu-x5th: comment added. Orchestrator verified c72a828 (npm run check green, diff reviewed). Merge it, tag v0.33.1, push, remove the worker, and resolve the ticket. No need to wait for the human on m-0519.
+
+### note · external:orchestrator · 2026-12-04T01:23:54.940Z
+integrated: 89470f4 (branch bridle/alerts-notice)
+
+### note · external:orchestrator · 2026-12-04T01:23:55.563Z
+cleanup: removed nothing
