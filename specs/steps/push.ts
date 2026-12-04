@@ -3,6 +3,7 @@ import path from "node:path";
 import { expect, vi } from "vitest";
 import type { Steps } from "vitest-bridle";
 import type { PushSubscriptionJSON, TodayTask } from "../../shared/types.js";
+import { alertsNotice, type AlertsItem } from "../../client/src/menu-items.js";
 import { createApp } from "../../server/app.js";
 import { makeFixtureRoot } from "../../server/fixture.js";
 import { createPush, type PushStore } from "../../server/push.js";
@@ -91,6 +92,20 @@ function api(app: ReturnType<typeof createApp>, method: string, url: string, bod
 }
 
 export function pushSteps(steps: Steps) {
+  steps.when(/^Today is shown on a device with push on at the server and no subscription$/, (w) => {
+    w.notices = [alertsNotice("available", "default"), alertsNotice("available", "granted")];
+  });
+  steps.then(/^a notice offers "([^"]+)"$/, (w, label) => {
+    expect(w.notices.map((n: AlertsItem | null) => [n?.label, Boolean(n?.action)])).toEqual([[label, true], [label, true]]);
+  });
+  steps.when(/^this device is subscribed, push is off, or the subscription check has not finished$/, (w) => {
+    // "off" is also the state before the check finishes.
+    w.notices = [alertsNotice("on", "granted"), alertsNotice("off", "default")];
+  });
+  steps.then(/^Today shows no alerts notice$/, (w) => {
+    expect(w.notices).toEqual([null, null]);
+  });
+
   steps.when(/^a client asks for the push key of a server started without a push contact$/, async (w) => {
     const { root } = await makeFixtureRoot();
     const app = createApp({ root, token: TOKEN, version: "0.0.0", subscribe: () => () => {} });

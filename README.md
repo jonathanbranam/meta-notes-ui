@@ -41,7 +41,7 @@ node <clone>/dist/server/index.js --root <notes root> [--port N] [--host H] --to
 - `--push-contact` turns on Web Push (off without it): the server keeps a VAPID key pair in
   `<root>/.meta-notes-cache/ui/push/` (mode 0600), plans today's alerts, and sends each one to every
   subscribed device at its time, with one timer and no polling. The top-bar Menu's "Enable alerts"
-  subscribes a device (a Home Screen app on iOS 16.4+). `GET /api/push/key`, `POST` and
+  subscribes a device (a Home Screen app on iOS 16.4+); Today shows a notice with the same button while this device is not subscribed. `GET /api/push/key`, `POST` and
   `DELETE /api/push/subscribe`. Design: `docs/design/web-push.md`; spec: `design/specs/push.md`.
 - `--token-file` holds the secret (created, mode 0600, if missing). Every
   request needs it: open `<url>/?token=<token>` once and the server sets an

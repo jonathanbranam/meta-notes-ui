@@ -117,3 +117,25 @@ subscription.
 
 - **WHEN** a push is sent to a subscription the push service answers 410 to
 - **THEN** one subscription is removed and none remain
+
+### Requirement: A device with no subscription is told  {#r-502a}
+
+The Today view SHALL, when the server has push on, the browser supports it and
+this device has no push subscription, show a notice with a button that does the
+Menu's alerts action (where alerts are blocked in the browser, the notice says
+so and has no button). It SHALL show nothing on a subscribed device or before
+the subscription check on load has finished.
+
+#### Scenario: Not subscribed  {#s-9113}
+
+*Verification*: **executable**
+
+- **WHEN** Today is shown on a device with push on at the server and no subscription
+- **THEN** a notice offers "Enable alerts"
+
+#### Scenario: Nothing to say  {#s-fbe4}
+
+*Verification*: **executable**
+
+- **WHEN** this device is subscribed, push is off, or the subscription check has not finished
+- **THEN** Today shows no alerts notice

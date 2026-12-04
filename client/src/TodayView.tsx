@@ -7,6 +7,7 @@ import { Inline } from "./Inline";
 import { TaskRow } from "./TaskRow";
 import type { RenderContext } from "./markdown";
 import { isPushSubscribed } from "./push";
+import type { useAlerts } from "./Menu";
 import { buildAlerts, currentRow, parseTimeBlock, type Alert } from "../../shared/today";
 
 export const TODAY_PATH = "!today";
@@ -104,7 +105,7 @@ export function FiredAlerts({ fired, dismiss, snooze }: Pick<ReturnType<typeof u
   );
 }
 
-export function TodayView({ today, now, open, files }: { today: ReturnType<typeof useToday>; now: Date; open: (p: string) => void; files: ReadonlySet<string> }) {
+export function TodayView({ today, alerts, now, open, files }: { today: ReturnType<typeof useToday>; alerts: ReturnType<typeof useAlerts>; now: Date; open: (p: string) => void; files: ReadonlySet<string> }) {
   const { data, error } = today;
   const [editRows, setEditRows] = useState(false);
   if (error) return <p className="error">{error}</p>;
@@ -118,6 +119,14 @@ export function TodayView({ today, now, open, files }: { today: ReturnType<typeo
   return (
     <article className="note today">
       <h2>Today, {day}</h2>
+      {alerts.notice && (
+        <div className="alerts-off" role="status">
+          <span>{alerts.notice.action ? "Alerts are off on this device" : alerts.notice.label}</span>
+          {/* Runs from this tap, as iOS requires for the permission prompt. */}
+          {alerts.notice.action && <button onClick={alerts.run}>{alerts.notice.label}</button>}
+          {alerts.error && <span className="error">{alerts.error}</span>}
+        </div>
+      )}
       {data.daily && (
         <p>
           <button onClick={() => open(data.daily!.path)}>Daily note</button>

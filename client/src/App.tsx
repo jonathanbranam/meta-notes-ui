@@ -10,7 +10,7 @@ import { AddTask } from "./AddTask";
 import { TimeLogPanel } from "./TimeLog";
 import { EditableCell, rowCells } from "./TimeCell";
 import { dailyPath, neighbours } from "./neighbours";
-import { Menu } from "./Menu";
+import { Menu, useAlerts } from "./Menu";
 import { dayLink, logoutItem } from "./menu-items";
 import { TagView } from "./TagView";
 import { TasksView } from "./TasksView";
@@ -360,6 +360,7 @@ export function App() {
   const [now, setNow] = useState(() => new Date());
   const [refreshKey, setRefreshKey] = useState(0);
   const todayState = useToday(refreshKey, now);
+  const alerts = useAlerts();
   const pathRef = useRef(path);
   pathRef.current = path;
 
@@ -622,6 +623,7 @@ export function App() {
         {canMessage && !messageOnPage && <button onClick={() => setComposing(true)}>Message</button>}
         {sentNote && !messageOnPage && <span className="hint">Message sent</span>}
         <Menu
+          alerts={alerts}
           items={[
             { label: "Open…", run: () => setQuick(true) },
             { label: "New", run: newNote },
@@ -684,7 +686,7 @@ export function App() {
         ) : onLists ? (
           <ListsView path={path} refreshKey={refreshKey} go={goList} openSource={openSource} />
         ) : path === TODAY_PATH ? (
-          <TodayView today={todayState} now={now} open={open} files={filePaths} />
+          <TodayView today={todayState} alerts={alerts} now={now} open={open} files={filePaths} />
         ) : tagFromPath(path) ? (
           <TagView tag={tagFromPath(path)!} refreshKey={refreshKey} open={open} ctxFor={(p) => ({ path: p, files: filePaths, today, nowMinutes, tagAliases })} />
         ) : path && !isNote(path) ? (

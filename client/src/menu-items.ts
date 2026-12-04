@@ -17,6 +17,14 @@ export function alertsItem(push: PushState, perm: string): AlertsItem | null {
   return { label: "Alerts are blocked in this browser", action: null };
 }
 
+/**
+ * The Today view's notice for a device with no push subscription; null when subscribed, when push is off, and
+ * until the subscription check has finished (the state is "off" until then, so nothing flashes).
+ */
+export function alertsNotice(push: PushState, perm: string): AlertsItem | null {
+  return push === "available" ? alertsItem(push, perm) : null;
+}
+
 export interface LogoutItem {
   label: string;
   method: "POST";
