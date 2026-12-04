@@ -1,6 +1,6 @@
 ---
 id: mu-x5th
-title: Task alerts never reach the iPhone while time-block alerts do
+title: Warn when this device gets no phone alerts
 kind: bug
 created: 2026-12-04
 created_by: external:orchestrator
