@@ -13,20 +13,15 @@ related: []
 
 ## The ask
 
-On the human's iPhone (iOS 18.7, home-screen app, subscribed 2026-12-03 7:37 PM ET), the ⏰ **task** alerts never show, while the **time-block row** alerts show on time on the same subscription (and on the watch). Find out why and fix it, and log the push delivery results so the next failure is visible.
+Show a clear notice in the UI when the device you're using has no push subscription, so a dropped subscription doesn't silently stop alerts.
 
-Evidence (orchestrator, from `<notes>/.meta-notes-cache/ui/push/` on vesta, 2026-12-03):
-- `sent.json` marks `task:plan/daily/26-Q4/2026-12-03 Thu.md:3:19:40` and `...:3:20:05` as sent at 19:40 and 20:05 ET. Neither arrived (the human, via aide: "I never got the 805 alert").
-- `row:19:45` and `row:20:00` were sent the same way and both arrived.
-- So the scheduler plans and sends both kinds; the difference is the payload or how the push service or iOS handles it. `server/scheduler.ts` `sendDue` calls `push.sendPush({ title, tag: a.id, url })`.
-- Differences worth checking first: the task tag is long and has `/`, spaces and `:` (`task:<file>:<line>:<hh:mm>`); the row tag is short (`row:20:00`). The task title is longer and comes from note text. Confirm the cause with a test rather than assuming.
-- Nothing logs delivery: `sendPush` returns `{sent, removed, failed}`, but `sendDue` drops it, and `journalctl --user -u meta-notes-ui` has no entries for that time.
+Why: the human's iPhone lost its subscription in a phone upgrade (or iOS dropped it), and nothing said so. For weeks every alert went only to the Mac, and the human thought the app had stopped reminding them. Found 2026-12-03 from `<notes>/.meta-notes-cache/ui/push/subscriptions.json` on vesta: only a Mac subscription from 2026-10-13, and an iPhone one created at 7:37 PM ET that evening, when the human re-enabled notifications. Afterwards task and time-block alerts both reached the phone and watch. The human, via aide (2026-12-03, ~8:12 PM ET): "file only the small meta-notes-ui fix (warn in the UI when this device has no push subscription)".
 
-Also seen (smaller): `sent.json` has a second entry `...:4:19:40` for the same test task. The alert id includes the line number, so moving a task to another line before its time can send it twice.
+Where: `client/src/push.ts` already knows (`isPushSubscribed()`, set on load by re-posting the subscription). Today/Menu (`client/src/TodayView.tsx`, `client/src/Menu.tsx`) can show a short notice with the existing "Enable alerts" action when it is false. That covers both a never-subscribed device and one whose subscription went away (permission off, new phone).
 
 ## Acceptance
-- One log line per alert send, with the alert id and the result (sent, removed, failed, and the push service's status on failure), visible in the server's journal.
-- A ⏰ task alert reaches the iPhone. Check with the human through aide: add a task about 5 minutes ahead.
-- Note the cause in docs/design/web-push.md.
+- On a device with no push subscription, the Today view shows a short notice ("Alerts are off on this device" or similar) with a button that subscribes. The notice goes away once subscribed.
+- A subscribed device shows nothing new.
+- A spec scenario in `design/specs/push.md`, and the 390/1280 screenshots the project uses.
 
-Model: Sonnet (the cause is unknown). Out of scope: the not-subscribed warning (a separate ticket).
+Model: Haiku or Sonnet (small UI change). Out of scope: server-side checks or warnings to other devices (not needed; the device you're using is the one that can fix it), and push delivery logging (task alerts were confirmed working).
