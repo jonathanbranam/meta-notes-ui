@@ -1,7 +1,7 @@
 ---
 id: mu-x5th
 title: Warn when this device gets no phone alerts
-kind: bug
+kind: fix
 created: 2026-12-04
 created_by: external:orchestrator
 repos: [meta-notes-ui]
