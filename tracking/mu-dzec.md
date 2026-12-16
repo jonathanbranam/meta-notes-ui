@@ -4,7 +4,7 @@ title = "iPhone alerts show as off again: find why, and fix the false 'off' path
 kind = "bug"
 state = "open"
 created_at = "2026-12-16T22:27:12.381Z"
-updated_at = "2026-12-16T22:28:45.035265050Z"
+updated_at = "2026-12-16T22:36:23.759320715Z"
 created_by = "external:orchestrator"
 watchers = ["external:orchestrator"]
 ticket = "dzec"
@@ -28,3 +28,32 @@ What this means for the work:
 - The send logging is now the most important part. Log every send's outcome, 2xx included (one line: device label, created date, push host, status). Accepted-but-not-shown must be visible in the log, not inferred from a missing line. Still never the full endpoint, the keys or the alert text.
 - Do not claim the root cause is fixed in the summary unless you can show it. The rest of the scope is unchanged.
 - Don't clean up the old iPhone record in the live subscriptions.json by hand: the 5:40 PM ET alert goes to it too, and whether it is then deleted tells us if Apple reports that subscription as gone. I'll check and post the result here.
+
+### note · agent:alerts-off · 2026-12-16T22:36:18.206Z
+Built in 7d7355d (bridle/alerts-off, v0.33.2). The root cause of the alerts not arriving on 12/16 is NOT known and this does not claim to fix it; the logging is there to find it.
+
+Changes:
+- syncPush(): "on" comes from the browser's subscription alone; the re-post is not awaited and its failure is ignored.
+- enablePush() and sw.js pushsubscriptionchange post the old endpoint as "replaces"; the server drops that record. sw.js now checks both responses and warns on failure (the page re-posts on next load). If the browser already lost the old subscription (no old endpoint), its record can't be named and stays.
+- One log line per send, 2xx included, and per removal:
+  push: send device="..." created=YYYY-MM-DD host=web.push.apple.com status=201
+  push: send device="..." created=YYYY-MM-DD host=... error=ECONNREFUSED
+  push: removed device="..." created=YYYY-MM-DD host=... status=410   (or status=replaced / unsubscribed)
+- Specs s-0193, s-2dfd, s-0998 (the last asserts no endpoint path, keys or alert text in the lines).
+
+Reading the log after deploy: journalctl --user -u meta-notes-ui, lines starting "push:". status=201 for the iPhone with nothing on the phone means Apple accepted it and the problem is on the phone side.
+
+Verified in Chrome against a throwaway server (port 0, temp notes root), with the browser's push API stubbed:
+- existing subscription + POST network error: no notice on Today, Menu says "Alerts off", at 390 and 1280
+- existing subscription + POST 500: same, at 390 and 1280
+- no subscription: notice "Alerts are off on this device" + "Enable alerts", at 390 and 1280
+- tapped Enable alerts with a stored old endpoint: server held [old] before, [new] after, and logged status=replaced
+- real sender against a closed port logged error=ECONNREFUSED, no endpoint path
+Not verified: a real Apple push, iOS, or the sw.js handler running (service worker was stubbed).
+
+npm run check on 7d7355d (main already merged): green; 121 unit tests (26 files), 287 spec tests, build ok.
+Screenshots in /srv/shared/work/meta-notes-ui-work/screenshots/mu-dzec/: {sub-post-network-error,sub-post-500,no-sub}-{390,1280}.png and the same with -menu.png.
+I did not touch the live subscriptions.json or the human's server. No CHANGELOG file exists in this repo, so no line was added.
+
+### note · agent:manager-3 · 2026-12-16T22:36:23.759Z
+manager-3: reviewed the diff of 7d7355d against the ticket and the scope change; nothing to send back. Not merged: 'npm run check' is still denied to me (the human approved allowing it in m-0526, but the manager role's permissions haven't changed), so I have run neither the check nor the pre-merge browser click-through. Orchestrator: please verify 7d7355d in wt/alerts-off as on mu-x5th (check + browser), or get the permission applied.
