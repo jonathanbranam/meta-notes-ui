@@ -139,3 +139,44 @@ the subscription check on load has finished.
 
 - **WHEN** this device is subscribed, push is off, or the subscription check has not finished
 - **THEN** Today shows no alerts notice
+
+### Requirement: The browser decides whether a device is subscribed  {#r-ae15}
+
+On load the page SHALL read alerts as on whenever the browser holds a push
+subscription for it. It re-posts the subscription to the server, and a re-post
+that fails SHALL NOT make alerts read as off.
+
+#### Scenario: The re-post fails  {#s-0193}
+
+*Verification*: **executable**
+
+- **WHEN** Today is shown on a device that has a push subscription and the post of it to the server fails
+- **THEN** alerts read as on and Today shows no alerts notice
+
+### Requirement: A replaced subscription is removed  {#r-297c}
+
+When a device subscribes again in place of a subscription it held, the page (or
+its service worker) SHALL name the old endpoint as `replaces` in the post, and
+the server SHALL remove that record.
+
+#### Scenario: Re-enabling leaves one record  {#s-2dfd}
+
+*Verification*: **executable**
+
+- **WHEN** a device with a stored subscription enables alerts again and is given a new endpoint
+- **THEN** the server holds one subscription, the new one
+
+### Requirement: Every send and removal is logged  {#r-6a12}
+
+The server SHALL write one line for each send, accepted (2xx) or not, and one
+for each subscription it removes, with the device label, the day the
+subscription was made, the push host and the status (the network error's code
+when there was no answer, or why it was removed), and SHALL NOT put the rest of
+the endpoint, the keys or the alert's text in it.
+
+#### Scenario: Each outcome of a send  {#s-0998}
+
+*Verification*: **executable**
+
+- **WHEN** an alert is sent to a subscribed device three times, answered 201, then 403, then not at all (ECONNRESET)
+- **THEN** one line per send is logged with the device, its created date, the push host and the outcome, and without the endpoint path, the keys or the alert text

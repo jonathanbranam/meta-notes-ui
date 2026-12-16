@@ -21,9 +21,12 @@ function parseSub(b: unknown): PushSubscriptionJSON | null {
 export function pushRoutes(app: Hono, cfg: PushConfig): void {
   app.get("/api/push/key", (c) => c.json({ key: cfg.store.publicKey }));
   app.post("/api/push/subscribe", async (c) => {
-    const sub = parseSub(await c.req.json().catch(() => null));
+    const body: unknown = await c.req.json().catch(() => null);
+    const sub = parseSub(body);
     if (!sub) return c.json({ ok: false, error: "Not a push subscription" }, 400);
     await cfg.store.subscribe(sub, c.req.header("user-agent") ?? "");
+    const { replaces } = body as { replaces?: unknown };
+    if (isStr(replaces) && replaces !== sub.endpoint) await cfg.store.unsubscribe(replaces, "replaced");
     cfg.onSubscribed();
     return c.json({ ok: true });
   });

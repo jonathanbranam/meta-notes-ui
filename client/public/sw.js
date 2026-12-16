@@ -27,10 +27,22 @@ self.addEventListener("push", (e) => {
 self.addEventListener("pushsubscriptionchange", (e) => {
   e.waitUntil(
     fetch("/api/push/key")
-      .then((r) => r.json())
+      .then((r) => {
+        if (!r.ok) throw new Error(`push key: ${r.status}`);
+        return r.json();
+      })
       .then(({ key }) => self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }))
       .then((sub) =>
-        fetch("/api/push/subscribe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(sub) }),
-      ),
+        fetch("/api/push/subscribe", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ ...sub.toJSON(), replaces: e.oldSubscription?.endpoint }),
+        }),
+      )
+      .then((r) => {
+        // A post that did not land is repeated by the page on its next load (syncPush).
+        if (!r.ok) throw new Error(`push subscribe: ${r.status}`);
+      })
+      .catch((err) => console.warn("pushsubscriptionchange:", err.message)),
   );
 });
