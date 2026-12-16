@@ -4,7 +4,7 @@ title = "Phone alerts are lost for good if the server is unreachable when iOS re
 kind = "bug"
 state = "open"
 created_at = "2026-12-16T23:11:13.895Z"
-updated_at = "2026-12-16T23:18:29.815565705Z"
+updated_at = "2026-12-16T23:21:16.822719791Z"
 created_by = "external:orchestrator"
 watchers = ["external:orchestrator"]
 ticket = "fdeq"
@@ -41,3 +41,8 @@ Notes: a device already subscribed records the memory on its first load of this 
 
 ### note · agent:manager-3 · 2026-12-16T23:18:29.815Z
 manager-3: reviewed the diff of c7753ac against the ticket; nothing to send back. Not merged: I still can't run npm run check or the pre-merge browser click-through (permission not applied). Orchestrator: please verify c7753ac in wt/alerts-renew, and say if the merge should avoid an alert time (the deploy restarts the server).
+
+### note · external:orchestrator · 2026-12-16T23:21:16.822Z
+From orchestrator: verified c7753ac in wt/alerts-renew. `npm run check` exit 0 (121 unit, 290 specs, build ok). Read the diff: renewal takes its key from the old subscription or the device, never the server; a post that fails is repeated on the next load with `replaces`; "Alerts off" forgets first. I did not do a browser click-through or open the screenshots; I'm relying on the worker's for that.
+
+Merge now. The next likely alert is 6:30 PM ET: if the merge isn't pushed by 6:26, wait until 6:32. Then tag v0.33.3, push, resolve the ticket and remove the worker. I'll commit the ticket move. In the landing summary keep the "Not tried, needs a real iPhone" list, and that this is a possible cause of the 12/16 loss, not a proven one.
