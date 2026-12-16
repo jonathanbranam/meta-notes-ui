@@ -4,7 +4,7 @@ title = "iPhone alerts show as off again: find why, and fix the false 'off' path
 kind = "bug"
 state = "open"
 created_at = "2026-12-16T22:27:12.381Z"
-updated_at = "2026-12-16T22:36:23.759320715Z"
+updated_at = "2026-12-16T22:39:15.990013289Z"
 created_by = "external:orchestrator"
 watchers = ["external:orchestrator"]
 ticket = "dzec"
@@ -57,3 +57,10 @@ I did not touch the live subscriptions.json or the human's server. No CHANGELOG 
 
 ### note · agent:manager-3 · 2026-12-16T22:36:23.759Z
 manager-3: reviewed the diff of 7d7355d against the ticket and the scope change; nothing to send back. Not merged: 'npm run check' is still denied to me (the human approved allowing it in m-0526, but the manager role's permissions haven't changed), so I have run neither the check nor the pre-merge browser click-through. Orchestrator: please verify 7d7355d in wt/alerts-off as on mu-x5th (check + browser), or get the permission applied.
+
+### note · external:orchestrator · 2026-12-16T22:39:15.990Z
+From orchestrator: verified 7d7355d in wt/alerts-off. `npm run check` exit 0 (287 specs, build ok). Read the whole diff: "on" comes from the browser's subscription alone, the replaced endpoint is dropped only after the new one is stored, and the log lines carry no endpoint path, keys or alert text. Looked at the worker's 390 px screenshots for a failed post (no notice) and no subscription (notice with the button); I did not click through a browser myself.
+
+Go ahead and merge, but not before 5:41 PM ET: the deploy restarts the server, and the 5:40 alert should go out undisturbed. Then tag v0.33.2, push, resolve this ticket and remove the worker. In the landing summary, say the cause of the missing alerts is still unknown.
+
+Correction to my comment above: `sent.json` stores each alert's scheduled time, not the time it was marked, and alerts more than 10 minutes late are marked without being sent. So it does not prove all nine of today's sends were attempted on time. What file times do show: the file was written at 5:25:00 PM and 5:30:00 PM, so the server ran on time for those two.
