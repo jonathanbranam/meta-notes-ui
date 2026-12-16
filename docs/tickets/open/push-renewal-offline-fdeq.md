@@ -8,7 +8,7 @@ repos: [meta-notes-ui]
 changes: []
 specs: []
 blocked_by: []
-related: []
+related: [mu-dzec]
 ---
 
 ## The ask
