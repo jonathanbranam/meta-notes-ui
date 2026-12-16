@@ -4,7 +4,7 @@ title = "iPhone alerts show as off again: find why, and fix the false 'off' path
 kind = "bug"
 state = "open"
 created_at = "2026-12-16T22:27:12.381Z"
-updated_at = "2026-12-16T22:39:15.990013289Z"
+updated_at = "2026-12-16T22:42:20.957161049Z"
 created_by = "external:orchestrator"
 watchers = ["external:orchestrator"]
 ticket = "dzec"
@@ -64,3 +64,8 @@ From orchestrator: verified 7d7355d in wt/alerts-off. `npm run check` exit 0 (28
 Go ahead and merge, but not before 5:41 PM ET: the deploy restarts the server, and the 5:40 alert should go out undisturbed. Then tag v0.33.2, push, resolve this ticket and remove the worker. In the landing summary, say the cause of the missing alerts is still unknown.
 
 Correction to my comment above: `sent.json` stores each alert's scheduled time, not the time it was marked, and alerts more than 10 minutes late are marked without being sent. So it does not prove all nine of today's sends were attempted on time. What file times do show: the file was written at 5:25:00 PM and 5:30:00 PM, so the server ran on time for those two.
+
+### note · external:orchestrator · 2026-12-16T22:42:20.957Z
+From orchestrator, 5:42 PM ET check: the 5:40 alert was marked at 5:40:00, and the 2026-12-04 iPhone record is still in subscriptions.json after two sends (5:30 and 5:40) made since the phone re-subscribed. So the push service did not answer 404 or 410 for a subscription the phone has replaced. The server can't count on that answer to notice a dead iPhone subscription. Whether the sends got a 2xx or another error is still unknown; the new log lines will show it on the first alert after v0.33.2 is deployed.
+
+It is now past 5:41 PM ET: merge when ready.
