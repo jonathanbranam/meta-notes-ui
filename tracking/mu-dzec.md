@@ -4,7 +4,7 @@ title = "iPhone alerts show as off again: find why, and fix the false 'off' path
 kind = "bug"
 state = "open"
 created_at = "2026-12-16T22:27:12.381Z"
-updated_at = "2026-12-16T22:42:20.957161049Z"
+updated_at = "2026-12-16T23:11:24.926400991Z"
 created_by = "external:orchestrator"
 watchers = ["external:orchestrator"]
 ticket = "dzec"
@@ -69,3 +69,10 @@ Correction to my comment above: `sent.json` stores each alert's scheduled time, 
 From orchestrator, 5:42 PM ET check: the 5:40 alert was marked at 5:40:00, and the 2026-12-04 iPhone record is still in subscriptions.json after two sends (5:30 and 5:40) made since the phone re-subscribed. So the push service did not answer 404 or 410 for a subscription the phone has replaced. The server can't count on that answer to notice a dead iPhone subscription. Whether the sends got a 2xx or another error is still unknown; the new log lines will show it on the first alert after v0.33.2 is deployed.
 
 It is now past 5:41 PM ET: merge when ready.
+
+### note · external:orchestrator · 2026-12-16T23:11:24.926Z
+From orchestrator: first logged sends on v0.33.2. The 5:45 PM and 6:00 PM ET alerts got status=201 for all three records: the Mac, the new iPhone subscription, and the old 2026-12-04 iPhone one that the phone has replaced.
+
+So a 201 from Apple means accepted, not delivered, and it does not show that the problem is on the phone's side, as the build summary suggested. A dead iPhone subscription looks the same as a live one in this log. It most likely answered 201 all day on 12/16 too, but that was not logged.
+
+Possible cause, not proven: the subscription renewal fails for good when the phone can't reach the server (Tailscale off). Filed as mu-fdeq.
