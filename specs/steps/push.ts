@@ -1,5 +1,6 @@
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
+import vm from "node:vm";
 import { expect, vi } from "vitest";
 import type { Steps } from "vitest-bridle";
 import type { PushSubscriptionJSON, TodayTask } from "../../shared/types.js";
@@ -8,7 +9,7 @@ import { createApp } from "../../server/app.js";
 import { makeFixtureRoot } from "../../server/fixture.js";
 import { createPush, type PushStore } from "../../server/push.js";
 import { createScheduler, type Inputs, type Scheduler } from "../../server/scheduler.js";
-import { enablePush, pushAvailable, syncPush } from "../../client/src/push.js";
+import { disablePush, enablePush, pushAvailable, syncPush } from "../../client/src/push.js";
 import { startServer, UsageError, type RunningServer } from "../../server/start.js";
 
 const TOKEN = "push-token";
@@ -92,7 +93,123 @@ function api(app: ReturnType<typeof createApp>, method: string, url: string, bod
   return app.request(url, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
 }
 
+/** One browser over a real app: a push manager, the Cache API and a fetch that can be cut off. */
+async function phone() {
+  const { root } = await makeFixtureRoot();
+  const store = await createPush({ root, contact: CONTACT, sender: async () => 201, log: () => {} });
+  const app = createApp({ root, token: TOKEN, version: "0.0.0", subscribe: () => () => {}, push: { store, onSubscribed: () => {} } });
+  let n = 0;
+  const p = {
+    online: true,
+    sub: null as object | null,
+    subscribes: 0,
+    stored: async () => Object.keys(JSON.parse(await readFile(path.join(root, ".meta-notes-cache/ui/push/subscriptions.json"), "utf8"))),
+    /** What useAlerts does on load, then time for the un-awaited re-post to land. */
+    load: async () => {
+      const on = (await pushAvailable()) && (await syncPush());
+      await realWait(100);
+      return on;
+    },
+    pushManager: {
+      getSubscription: async () => p.sub,
+      subscribe: async () => {
+        p.subscribes++;
+        const json = device(++n);
+        return (p.sub = {
+          endpoint: json.endpoint,
+          toJSON: () => json,
+          unsubscribe: async () => {
+            p.sub = null;
+            return true;
+          },
+        });
+      },
+    },
+  };
+  const entries = new Map<string, string>();
+  const cache = {
+    match: async (k: string) => (entries.has(k) ? new Response(entries.get(k)) : undefined),
+    put: async (k: string, r: Response) => void entries.set(k, await r.text()),
+    delete: async (k: string) => entries.delete(k),
+  };
+  vi.stubGlobal("caches", { open: async () => cache });
+  vi.stubGlobal("Notification", { permission: "granted" });
+  vi.stubGlobal("window", { PushManager: class {} });
+  vi.stubGlobal("navigator", { serviceWorker: { ready: Promise.resolve({ pushManager: p.pushManager }) } });
+  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+    if (!p.online) throw new TypeError("Failed to fetch");
+    // The fixture server's key is replaced by one that is certainly valid base64url.
+    if (url === "/api/push/key") return Response.json({ key: "BKey" });
+    return app.request(url, { ...init, headers: { ...init?.headers, authorization: `Bearer ${TOKEN}` } });
+  });
+  return p;
+}
+
 export function pushSteps(steps: Steps) {
+  steps.when(/^the browser renews the subscription of a device with alerts on while the server is unreachable, and the app is loaded once the server is back$/, async (w) => {
+    try {
+      const p = await phone();
+      expect(await enablePush()).toBe("");
+      expect(await p.stored()).toEqual([device(1).endpoint]);
+      p.online = false;
+      p.sub = null; // the browser dropped it, and the event carries nothing of the old one
+      const handlers: Record<string, (e: object) => void> = {};
+      const self = { addEventListener: (t: string, h: (e: object) => void) => (handlers[t] = h), registration: { pushManager: p.pushManager } };
+      const src = await readFile(new URL("../../client/public/sw.js", import.meta.url), "utf8");
+      vm.runInNewContext(src, { self, caches, fetch, atob, Uint8Array, Response, console: { warn: () => {} } });
+      let done: Promise<void> = Promise.resolve();
+      handlers.pushsubscriptionchange!({ waitUntil: (x: Promise<void>) => (done = x) });
+      await done;
+      w.offline = { subscribes: p.subscribes, subscribed: p.sub !== null };
+      p.online = true;
+      w.on = await p.load();
+      w.subscribes = p.subscribes;
+      w.stored = await p.stored();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+  steps.then(/^the device subscribed without the server, and the load left the server with one subscription, the new one$/, (w) => {
+    expect(w.offline).toEqual({ subscribes: 2, subscribed: true });
+    expect(w.on).toBe(true);
+    expect(w.subscribes).toBe(2);
+    expect(w.stored).toEqual([device(2).endpoint]);
+  });
+
+  steps.when(/^a device with alerts remembered on and permission granted is loaded with no subscription$/, async (w) => {
+    try {
+      const p = await phone();
+      expect(await enablePush()).toBe("");
+      p.sub = null;
+      w.on = await p.load();
+      w.stored = await p.stored();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+  steps.then(/^it subscribes again without a tap, and the server holds one subscription, the new one$/, (w) => {
+    expect(w.on).toBe(true);
+    expect(w.stored).toEqual([device(2).endpoint]);
+  });
+
+  steps.when(/^a device turns alerts off and the app is loaded again with permission still granted$/, async (w) => {
+    try {
+      const p = await phone();
+      expect(await enablePush()).toBe("");
+      await disablePush();
+      w.on = await p.load();
+      w.subscribes = p.subscribes;
+      w.stored = await p.stored();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+  steps.then(/^it does not subscribe again, and the server holds no subscription$/, (w) => {
+    expect(w.on).toBe(false);
+    expect(w.subscribes).toBe(1);
+    expect(w.stored).toEqual([]);
+  });
+
   steps.when(/^Today is shown on a device with push on at the server and no subscription$/, (w) => {
     w.notices = [alertsNotice("available", "default"), alertsNotice("available", "granted")];
   });

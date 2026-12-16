@@ -166,6 +166,37 @@ the server SHALL remove that record.
 - **WHEN** a device with a stored subscription enables alerts again and is given a new endpoint
 - **THEN** the server holds one subscription, the new one
 
+### Requirement: Alerts survive a renewal of the subscription  {#r-9bfc}
+
+While alerts are on, the device SHALL remember that, the server's key and the
+last endpoint the server was told. The service worker SHALL renew a dropped
+subscription without asking the server for the key (the old subscription's key,
+else the remembered one). On load, with alerts remembered on, permission
+granted and no subscription, the page SHALL subscribe again without a tap and
+post it with `replaces`; if the browser refuses, the device reads as not
+subscribed. "Alerts off" SHALL clear the memory.
+
+#### Scenario: Renewed with the server unreachable  {#s-f9b2}
+
+*Verification*: **executable**
+
+- **WHEN** the browser renews the subscription of a device with alerts on while the server is unreachable, and the app is loaded once the server is back
+- **THEN** the device subscribed without the server, and the load left the server with one subscription, the new one
+
+#### Scenario: Loaded with no subscription  {#s-3e5b}
+
+*Verification*: **executable**
+
+- **WHEN** a device with alerts remembered on and permission granted is loaded with no subscription
+- **THEN** it subscribes again without a tap, and the server holds one subscription, the new one
+
+#### Scenario: Loaded after Alerts off  {#s-62b5}
+
+*Verification*: **executable**
+
+- **WHEN** a device turns alerts off and the app is loaded again with permission still granted
+- **THEN** it does not subscribe again, and the server holds no subscription
+
 ### Requirement: Every send and removal is logged  {#r-6a12}
 
 The server SHALL write one line for each send, accepted (2xx) or not, and one
