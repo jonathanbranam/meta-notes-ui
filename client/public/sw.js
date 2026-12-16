@@ -1,5 +1,5 @@
-// Makes the app installable and shows notifications. It caches nothing: every
-// request needs the token cookie and the notes are live.
+// Makes the app installable and shows notifications. It caches nothing but the
+// push memory below: every request needs the token cookie and the notes are live.
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", () => {});
@@ -23,26 +23,38 @@ self.addEventListener("push", (e) => {
   e.waitUntil(self.registration.showNotification(d.title, { body: d.body, tag: d.tag, data: { url: d.url } }));
 });
 
-// The browser dropped the subscription: make a new one and tell the server.
+// What push.ts remembers while alerts are on here: { key, endpoint } (the last endpoint the server was told).
+const MEMORY_CACHE = "meta-notes-push";
+const MEMORY_URL = "/push-memory";
+const recall = () =>
+  caches
+    .open(MEMORY_CACHE)
+    .then((c) => c.match(MEMORY_URL))
+    .then((r) => (r ? r.json() : null))
+    .catch(() => null);
+const remember = (m) => caches.open(MEMORY_CACHE).then((c) => c.put(MEMORY_URL, Response.json(m)));
+
+// The browser dropped the subscription: make a new one and tell the server. The key comes from the old subscription
+// or the device, never the server, so this works with the server unreachable. A post that does not land is repeated,
+// with its `replaces`, by the page on its next load (syncPush).
+async function renew(e) {
+  const m = await recall();
+  const b64 = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+  const key = e.oldSubscription?.options?.applicationServerKey || (m && b64(m.key));
+  if (!key) throw new Error("no push key on this device");
+  const sub = await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+  const replaces = e.oldSubscription?.endpoint ?? m?.endpoint;
+  if (m) await remember({ ...m, endpoint: replaces });
+  const r = await fetch("/api/push/subscribe", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ ...sub.toJSON(), replaces }),
+  });
+  if (!r.ok) throw new Error(`push subscribe: ${r.status}`);
+  const now = await recall();
+  if (now) await remember({ ...now, endpoint: sub.endpoint });
+}
+
 self.addEventListener("pushsubscriptionchange", (e) => {
-  e.waitUntil(
-    fetch("/api/push/key")
-      .then((r) => {
-        if (!r.ok) throw new Error(`push key: ${r.status}`);
-        return r.json();
-      })
-      .then(({ key }) => self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }))
-      .then((sub) =>
-        fetch("/api/push/subscribe", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ ...sub.toJSON(), replaces: e.oldSubscription?.endpoint }),
-        }),
-      )
-      .then((r) => {
-        // A post that did not land is repeated by the page on its next load (syncPush).
-        if (!r.ok) throw new Error(`push subscribe: ${r.status}`);
-      })
-      .catch((err) => console.warn("pushsubscriptionchange:", err.message)),
-  );
+  e.waitUntil(renew(e).catch((err) => console.warn("pushsubscriptionchange:", err.message)));
 });

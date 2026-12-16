@@ -158,9 +158,12 @@ Apple rejects pushes without a valid one. The human supplies it in the unit's
 
 **Expiry and renewal.** A subscription ends when the browser drops it, the app
 is removed, or Apple answers 404 or 410 to a send. The server deletes it on
-such an answer. On the client, two things heal it: the service worker's
-`pushsubscriptionchange` event re-subscribes and re-posts, and the page
-re-posts its current subscription on each load (an idempotent upsert), so a
+such an answer. On the client, three things heal it: the service worker's
+`pushsubscriptionchange` event re-subscribes (with the key from the old
+subscription or saved on the device, so it works with the server unreachable)
+and re-posts; while alerts are on here (remembered on the device, cleared by
+"Alerts off") a load with no subscription subscribes again, if the browser
+allows it without a tap; and the page re-posts its current subscription on each load (an idempotent upsert), so a
 server that lost its file learns it again the next time the app opens. A
 transient failure (5xx, network) is retried once a minute for a few minutes,
 then dropped for that alert, not that subscription.

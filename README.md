@@ -6,7 +6,7 @@ change, with editing and tools tailored to meta-notes' conventions (wiki
 links, tasks, the Time Block and Time Log, frontmatter), alerts and
 reminders. Roughly Obsidian, with plugins for one person's system.
 
-Status: v0.33.2, v1 in development.
+Status: v0.33.3, v1 in development.
 
 ## How it fits
 
@@ -42,7 +42,7 @@ node <clone>/dist/server/index.js --root <notes root> [--port N] [--host H] --to
   `<root>/.meta-notes-cache/ui/push/` (mode 0600), plans today's alerts, and sends each one to every
   subscribed device at its time, with one timer and no polling. The top-bar Menu's "Enable alerts"
   subscribes a device (a Home Screen app on iOS 16.4+); Today shows a notice with the same button while this device is not subscribed. `GET /api/push/key`, `POST` and
-  `DELETE /api/push/subscribe` (a post may name the endpoint it `replaces`). Every send (2xx included) and every removed subscription is logged with its device and push host. Design: `docs/design/web-push.md`; spec: `design/specs/push.md`.
+  `DELETE /api/push/subscribe` (a post may name the endpoint it `replaces`). A device remembers that alerts are on there (Cache API): a renewed subscription needs no server to be made, and a load with none subscribes again until "Alerts off". Every send (2xx included) and every removed subscription is logged with its device and push host. Design: `docs/design/web-push.md`; spec: `design/specs/push.md`.
 - `--token-file` holds the secret (created, mode 0600, if missing). Every
   request needs it: open `<url>/?token=<token>` once and the server sets an
   httpOnly cookie and redirects; API clients may send `Authorization: Bearer`.
