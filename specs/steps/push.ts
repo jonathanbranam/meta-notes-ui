@@ -8,6 +8,7 @@ import { createApp } from "../../server/app.js";
 import { makeFixtureRoot } from "../../server/fixture.js";
 import { createPush, type PushStore } from "../../server/push.js";
 import { createScheduler, type Inputs, type Scheduler } from "../../server/scheduler.js";
+import { enablePush, pushAvailable, syncPush } from "../../client/src/push.js";
 import { startServer, UsageError, type RunningServer } from "../../server/start.js";
 
 const TOKEN = "push-token";
@@ -104,6 +105,70 @@ export function pushSteps(steps: Steps) {
   });
   steps.then(/^Today shows no alerts notice$/, (w) => {
     expect(w.notices).toEqual([null, null]);
+  });
+
+  steps.when(/^Today is shown on a device that has a push subscription and the post of it to the server fails$/, async (w) => {
+    const sub = { endpoint: device(1).endpoint, toJSON: () => device(1) };
+    const posts: string[] = [];
+    vi.stubGlobal("window", { PushManager: class {} });
+    vi.stubGlobal("navigator", { serviceWorker: { ready: Promise.resolve({ pushManager: { getSubscription: async () => sub } }) } });
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (url === "/api/push/key") return Response.json({ key: "BKey" });
+      posts.push(url);
+      throw new TypeError("Failed to fetch");
+    });
+    try {
+      // What useAlerts does on load.
+      w.push = (await pushAvailable()) ? ((await syncPush()) ? "on" : "available") : "off";
+      w.posts = posts;
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+  steps.then(/^alerts read as on and Today shows no alerts notice$/, (w) => {
+    expect(w.posts).toEqual(["/api/push/subscribe"]);
+    expect(w.push).toBe("on");
+    expect(alertsNotice(w.push, "granted")).toBeNull();
+  });
+
+  steps.when(/^a device with a stored subscription enables alerts again and is given a new endpoint$/, async (w) => {
+    const { root } = await makeFixtureRoot();
+    const store = await createPush({ root, contact: CONTACT, sender: async () => 201, log: () => {} });
+    const app = createApp({ root, token: TOKEN, version: "0.0.0", subscribe: () => () => {}, push: { store, onSubscribed: () => {} } });
+    await store.subscribe(device(1), "test");
+    const browserSub = (n: number) => ({ endpoint: device(n).endpoint, toJSON: () => device(n), unsubscribe: async () => true });
+    vi.stubGlobal("window", { PushManager: class {} });
+    vi.stubGlobal("navigator", {
+      serviceWorker: { ready: Promise.resolve({ pushManager: { getSubscription: async () => browserSub(1), subscribe: async () => browserSub(2) } }) },
+    });
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) =>
+      url === "/api/push/key" ? Response.json({ key: "BKey" }) : app.request(url, { ...init, headers: { ...init?.headers, authorization: `Bearer ${TOKEN}` } }),
+    );
+    try {
+      w.error = await enablePush();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    w.stored = JSON.parse(await readFile(path.join(root, ".meta-notes-cache/ui/push/subscriptions.json"), "utf8"));
+  });
+  steps.then(/^the server holds one subscription, the new one$/, (w) => {
+    expect(w.error).toBe("");
+    expect(Object.keys(w.stored)).toEqual([device(2).endpoint]);
+  });
+
+  steps.when(/^an alert is sent to a subscribed device three times, answered 201, then 403, then not at all \(ECONNRESET\)$/, async (w) => {
+    const { root } = await makeFixtureRoot();
+    w.lines = [] as string[];
+    const answers: (number | string)[] = [201, 403, "ECONNRESET"];
+    const store = await createPush({ root, contact: CONTACT, sender: async () => answers.shift()!, log: (l) => w.lines.push(l) });
+    await store.subscribe({ endpoint: "https://web.push.example/secret-path", keys: { p256dh: "secret-p256dh", auth: "secret-auth" } }, "iPhone test");
+    for (let i = 0; i < 3; i++) await store.sendPush({ title: "secret-title", body: "secret-body", tag: "secret-tag" });
+    store.stop();
+  });
+  steps.then(/^one line per send is logged with the device, its created date, the push host and the outcome, and without the endpoint path, the keys or the alert text$/, (w) => {
+    const who = `device="iPhone test" created=${new Date().toISOString().slice(0, 10)} host=web.push.example`;
+    expect(w.lines).toEqual([`push: send ${who} status=201`, `push: send ${who} status=403`, `push: send ${who} error=ECONNRESET`]);
+    expect(w.lines.join()).not.toMatch(/secret/);
   });
 
   steps.when(/^a client asks for the push key of a server started without a push contact$/, async (w) => {

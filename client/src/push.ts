@@ -12,15 +12,19 @@ async function registration() {
   return typeof navigator !== "undefined" && "PushManager" in window ? navigator.serviceWorker?.ready : undefined;
 }
 
-const post = (sub: PushSubscription) =>
-  fetch("/api/push/subscribe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(sub) });
+/** `replaces`: the endpoint this subscription takes over from; the server drops that record in the same request. */
+const post = (sub: PushSubscription, replaces?: string) =>
+  fetch("/api/push/subscribe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...sub.toJSON(), replaces }) });
 
-/** On load: re-post an existing subscription (a server that lost its file learns it again). Resolves to whether this device is subscribed. */
+/**
+ * On load: re-post an existing subscription (a server that lost its file learns it again). Resolves to whether this
+ * device is subscribed, which the browser alone decides: the post is not awaited, and its failure is not "off".
+ */
 export async function syncPush(): Promise<boolean> {
   try {
     const sub = await (await registration())?.pushManager.getSubscription();
-    if (sub) await post(sub);
     subscribed = !!sub;
+    if (sub) void post(sub).catch(() => {}); // no network or a restarting server: the next load posts again
   } catch {
     subscribed = false;
   }
@@ -50,7 +54,7 @@ export async function enablePush(): Promise<string> {
     const old = await reg!.pushManager.getSubscription();
     await old?.unsubscribe(); // a changed server key makes subscribe fail loudly; start clean
     const sub = await reg!.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(key) });
-    const res = await post(sub);
+    const res = await post(sub, old?.endpoint);
     if (!res.ok) return "The server refused the subscription";
     subscribed = true;
     return "";

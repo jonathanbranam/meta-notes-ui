@@ -3,8 +3,8 @@ import path from "node:path";
 import webpush from "web-push";
 import type { PushPayload, PushResult, PushSubscriptionJSON } from "../shared/types.js";
 
-/** Delivers one encrypted message to one subscription; resolves with the push service's HTTP status (0 when it could not be reached). */
-export type Sender = (sub: PushSubscriptionJSON, payload: string) => Promise<number>;
+/** Delivers one encrypted message to one subscription; resolves with the push service's HTTP status, or with the network error's code when it could not be reached. */
+export type Sender = (sub: PushSubscriptionJSON, payload: string) => Promise<number | string>;
 
 export interface PushStore {
   /** The VAPID public key the page subscribes with. */
@@ -12,7 +12,7 @@ export interface PushStore {
   count: () => number;
   /** Add or replace a subscription (keyed by endpoint). */
   subscribe: (sub: PushSubscriptionJSON, userAgent: string) => Promise<void>;
-  unsubscribe: (endpoint: string) => Promise<void>;
+  unsubscribe: (endpoint: string, why?: "unsubscribed" | "replaced") => Promise<void>;
   /** Send to every stored subscription; delete the gone ones; retry transient failures. */
   sendPush: (p: PushPayload) => Promise<PushResult>;
   /** Alerts already sent, by id and alert time; kept on disk so a restart never resends. */
@@ -28,6 +28,8 @@ export interface PushOptions {
   sender?: Sender;
   /** Wait between retries of a transient failure; default one minute. */
   retryMs?: number;
+  /** Where the line for each send and each removal goes; default stdout (journalctl). */
+  log?: (line: string) => void;
 }
 
 const RETRIES = 3;
@@ -38,12 +40,25 @@ export function validContact(s: string): boolean {
   return /^mailto:[^\s@]+@[^\s@]+$/.test(s) || /^https:\/\/\S+$/.test(s);
 }
 
+/** Names a subscription in the log: its device, the day it was made and its push host. Never the endpoint's path or the keys. */
+function describe(endpoint: string, device = "", created = ""): string {
+  let host = "unknown";
+  try {
+    host = new URL(endpoint).host;
+  } catch {
+    // a hand-edited file
+  }
+  return `device=${JSON.stringify(device)} created=${created} host=${host}`;
+}
+
 const realSender = (contact: string, publicKey: string, privateKey: string): Sender => async (sub, payload) => {
   try {
     const res = await webpush.sendNotification(sub, payload, { vapidDetails: { subject: contact, publicKey, privateKey }, TTL: 3600 });
     return res.statusCode;
   } catch (e) {
-    return (e as { statusCode?: number }).statusCode ?? 0;
+    // Only the status or the error's code: an error's message can hold the endpoint.
+    const { statusCode, code } = e as { statusCode?: number; code?: unknown };
+    return statusCode ?? (typeof code === "string" ? code : "unknown");
   }
 };
 
@@ -86,14 +101,19 @@ export async function createPush(opts: PushOptions): Promise<PushStore> {
 
   const send = opts.sender ?? realSender(opts.contact, keys.publicKey, keys.privateKey);
   const retryMs = opts.retryMs ?? 60_000;
+  const log = opts.log ?? ((line: string) => console.log(line));
   const retries = new Set<ReturnType<typeof setTimeout>>();
   let stopped = false;
 
   /** One delivery; true if it is settled (sent or the subscription is gone), false to retry. */
   async function deliver(sub: PushSubscriptionJSON, payload: string): Promise<"sent" | "gone" | "failed"> {
     const status = await send(sub, payload);
-    if (status >= 200 && status < 300) return "sent";
+    const stored = subs[sub.endpoint];
+    const who = describe(sub.endpoint, stored?.device, stored?.created);
+    log(typeof status === "number" ? `push: send ${who} status=${status}` : `push: send ${who} error=${status}`);
+    if (typeof status === "number" && status >= 200 && status < 300) return "sent";
     if (status === 404 || status === 410) {
+      log(`push: removed ${who} status=${status}`);
       delete subs[sub.endpoint];
       await writeJson(subsFile, subs);
       return "gone";
@@ -119,7 +139,10 @@ export async function createPush(opts: PushOptions): Promise<PushStore> {
       subs[sub.endpoint] = { sub, created: old?.created ?? new Date().toISOString().slice(0, 10), device: userAgent.slice(0, 80) };
       await writeJson(subsFile, subs);
     },
-    async unsubscribe(endpoint) {
+    async unsubscribe(endpoint, why = "unsubscribed") {
+      const old = subs[endpoint];
+      if (!old) return;
+      log(`push: removed ${describe(endpoint, old.device, old.created)} status=${why}`);
       delete subs[endpoint];
       await writeJson(subsFile, subs);
     },
