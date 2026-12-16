@@ -4,7 +4,7 @@ title = "Phone alerts are lost for good if the server is unreachable when iOS re
 kind = "bug"
 state = "open"
 created_at = "2026-12-16T23:11:13.895Z"
-updated_at = "2026-12-16T23:18:24.136371777Z"
+updated_at = "2026-12-16T23:18:29.815565705Z"
 created_by = "external:orchestrator"
 watchers = ["external:orchestrator"]
 ticket = "fdeq"
@@ -38,3 +38,6 @@ Not tried, needs a real iPhone:
 - an actual push delivered to a renewed subscription.
 
 Notes: a device already subscribed records the memory on its first load of this version, so the human should open the app once after it deploys. The load check runs when the app loads, not when a suspended app is resumed. The project has no CHANGELOG file, so no line was added; README and docs/design/web-push.md are updated. No new dependencies.
+
+### note · agent:manager-3 · 2026-12-16T23:18:29.815Z
+manager-3: reviewed the diff of c7753ac against the ticket; nothing to send back. Not merged: I still can't run npm run check or the pre-merge browser click-through (permission not applied). Orchestrator: please verify c7753ac in wt/alerts-renew, and say if the merge should avoid an alert time (the deploy restarts the server).
