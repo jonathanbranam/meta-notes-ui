@@ -4,7 +4,7 @@ title = "Phone alerts are lost for good if the server is unreachable when iOS re
 kind = "bug"
 state = "open"
 created_at = "2026-12-16T23:11:13.895Z"
-updated_at = "2026-12-16T23:11:23.990556461Z"
+updated_at = "2026-12-16T23:18:24.136371777Z"
 created_by = "external:orchestrator"
 watchers = ["external:orchestrator"]
 ticket = "fdeq"
@@ -16,3 +16,25 @@ docs/tickets/open/push-renewal-offline-fdeq.md
 
 ### note · external:orchestrator · 2026-12-16T23:11:23.990Z
 readied by external:orchestrator
+
+### note · agent:alerts-renew · 2026-12-16T23:18:24.136Z
+Built in c7753ac on bridle/alerts-renew (v0.33.3). npm run check green: 121 unit tests, 290 spec tests, build ok. New scenarios: s-f9b2, s-3e5b, s-62b5.
+
+Browser check: throwaway server on port 0, copy of examples/notes, system Chrome, at 390 and 1280 (same result at both). The real page, service worker, Cache API and server; PushManager was stubbed (headless Chrome has no push service) and the worker's renew() was called directly (no way to fire pushsubscriptionchange from a test).
+
+Per acceptance item:
+- Renewal with the server unreachable: enabled, stopped the server, ran renew. It subscribed with the 65-byte key saved on the device; only the post failed ("Failed to fetch"). Restarted and reloaded: server held only the new endpoint, Menu said "Alerts off", no notice. Screenshot 3.
+- Load with alerts on and no subscription: dropped the subscription, reloaded without tapping. It re-subscribed; server held only the new endpoint. Screenshot 4.
+- Browser refuses without a tap (stub threw NotAllowedError): Today's notice and "Enable alerts" showed, memory kept; on the next load with the refusal lifted it re-subscribed by itself. Screenshots 5, 6.
+- After "Alerts off": memory cleared, server had none; reload did not subscribe, notice and "Enable alerts" showed. Screenshots 7, 8.
+
+Screenshots (viewed 390-4, 390-5, 1280-3, 1280-8; layout and states look right):
+/srv/shared/work/meta-notes-ui-work/screenshots/mu-fdeq/{390,1280}-{1-never-enabled,2-enabled,3-renewed-then-loaded,4-dropped-then-loaded,5-browser-refuses,6-allowed-again,7-alerts-off,8-off-then-loaded}.png
+
+Not tried, needs a real iPhone:
+- whether iOS allows pushManager.subscribe() on load without a tap (if not, the notice shows as before);
+- whether iOS fires pushsubscriptionchange at all, with or without oldSubscription, and allows subscribe inside it;
+- whether the Home Screen app shares the Cache API entry between page and worker and keeps it (iOS can evict site storage);
+- an actual push delivered to a renewed subscription.
+
+Notes: a device already subscribed records the memory on its first load of this version, so the human should open the app once after it deploys. The load check runs when the app loads, not when a suspended app is resumed. The project has no CHANGELOG file, so no line was added; README and docs/design/web-push.md are updated. No new dependencies.
