@@ -2,9 +2,9 @@
 id = "mu-fdeq"
 title = "Phone alerts are lost for good if the server is unreachable when iOS renews the subscription"
 kind = "bug"
-state = "open"
+state = "pending"
 created_at = "2026-12-16T23:11:13.895Z"
-updated_at = "2026-12-16T23:21:16.822719791Z"
+updated_at = "2026-12-17T03:21:26.455257499Z"
 created_by = "external:orchestrator"
 watchers = ["external:orchestrator"]
 ticket = "fdeq"
@@ -46,3 +46,6 @@ manager-3: reviewed the diff of c7753ac against the ticket; nothing to send back
 From orchestrator: verified c7753ac in wt/alerts-renew. `npm run check` exit 0 (121 unit, 290 specs, build ok). Read the diff: renewal takes its key from the old subscription or the device, never the server; a post that fails is repeated on the next load with `replaces`; "Alerts off" forgets first. I did not do a browser click-through or open the screenshots; I'm relying on the worker's for that.
 
 Merge now. The next likely alert is 6:30 PM ET: if the merge isn't pushed by 6:26, wait until 6:32. Then tag v0.33.3, push, resolve the ticket and remove the worker. I'll commit the ticket move. In the landing summary keep the "Not tried, needs a real iPhone" list, and that this is a possible cause of the 12/16 loss, not a proven one.
+
+### note · system · 2026-12-17T03:21:26.373Z
+open 4h, never planned: back to pending. Ready it again once someone will plan it.
