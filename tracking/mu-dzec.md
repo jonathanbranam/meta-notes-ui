@@ -2,9 +2,9 @@
 id = "mu-dzec"
 title = "iPhone alerts show as off again: find why, and fix the false 'off' path"
 kind = "bug"
-state = "open"
+state = "pending"
 created_at = "2026-12-16T22:27:12.381Z"
-updated_at = "2026-12-16T23:11:24.926400991Z"
+updated_at = "2026-12-17T03:11:26.017020765Z"
 created_by = "external:orchestrator"
 watchers = ["external:orchestrator"]
 ticket = "dzec"
@@ -76,3 +76,6 @@ From orchestrator: first logged sends on v0.33.2. The 5:45 PM and 6:00 PM ET ale
 So a 201 from Apple means accepted, not delivered, and it does not show that the problem is on the phone's side, as the build summary suggested. A dead iPhone subscription looks the same as a live one in this log. It most likely answered 201 all day on 12/16 too, but that was not logged.
 
 Possible cause, not proven: the subscription renewal fails for good when the phone can't reach the server (Tailscale off). Filed as mu-fdeq.
+
+### note · system · 2026-12-17T03:11:25.969Z
+open 4h, never planned: back to pending. Ready it again once someone will plan it.
