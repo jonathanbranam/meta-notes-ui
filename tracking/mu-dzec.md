@@ -4,7 +4,7 @@ title = "iPhone alerts show as off again: find why, and fix the false 'off' path
 kind = "bug"
 state = "pending"
 created_at = "2026-12-16T22:27:12.381Z"
-updated_at = "2026-12-17T03:11:26.017020765Z"
+updated_at = "2026-12-19T05:09:13.194107156Z"
 created_by = "external:orchestrator"
 watchers = ["external:orchestrator"]
 ticket = "dzec"
@@ -79,3 +79,6 @@ Possible cause, not proven: the subscription renewal fails for good when the pho
 
 ### note · system · 2026-12-17T03:11:25.969Z
 open 4h, never planned: back to pending. Ready it again once someone will plan it.
+
+### note · external:orchestrator · 2026-12-19T05:09:13.194Z
+Result, from the human via orchestrator, 2026-12-19: "Test alerts and real alerts have been working". So alerts are arriving after mu-dzec (v0.33.2) and mu-fdeq (v0.33.3). The root cause of the 2026-12-16 loss is still not proven.
