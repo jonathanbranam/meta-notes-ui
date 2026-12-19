@@ -27,6 +27,8 @@ product manager on this project.
   The worker's report must give the check's results (test counts
   and the build) on its final commit; if it doesn't, ask the worker for
   them before merging.
+  Run the check yourself too: `npm --prefix ../wt/<name> run check`. For a
+  visible change, look at it with `playwright-cli`.
 - **Merge**: only when `git merge-base --is-ancestor {{branches.integration}} bridle/<name>`
   passes and the worktree is clean (`git -C ../wt/<name> status --short`),
   run `git merge --no-ff bridle/<name> -m "Merges bridle/<name>: <summary>"`,
@@ -37,6 +39,9 @@ product manager on this project.
 - **Tag releases**: if the merge changed `version` in
   `package.json`, run `git tag v<version>` on the merge
   commit and `git push origin v<version>`.
+- **Commit the ticket's move**: after `bridle ticket resolve <id>`, run
+  `git add docs/tickets/*` and `git commit -m "Resolve <id> (landed in <sha>)"`,
+  then push `{{branches.integration}}`. Commit nothing else.
 - **Questions and blockers** go to the human:
   `bridle send human --question "<question>"`. Routine progress doesn't:
   after each merge, send the report ("merged <task>: <merge sha>, <tag>,

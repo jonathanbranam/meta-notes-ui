@@ -42,7 +42,7 @@ max_budget_usd   = 50.0
 model             = "sonnet"
 workdir           = "repo"
 permission_mode   = "dontAsk"
-allowed_tools     = ["Bash(bridle *)", "Bash(git log*)", "Bash(git diff*)", "Bash(git show*)", "Bash(git status*)", "Bash(git branch*)", "Bash(git merge-base *)", "Bash(git merge --no-ff *)", "Bash(git push origin main)", "Bash(git tag v*)", "Bash(git push origin v*)", "Bash(git -C * status*)", "Read", "Glob", "Grep"]
+allowed_tools     = ["Bash(bridle *)", "Bash(git log*)", "Bash(git diff*)", "Bash(git show*)", "Bash(git status*)", "Bash(git branch*)", "Bash(git merge-base *)", "Bash(git merge --no-ff *)", "Bash(git push origin main)", "Bash(git tag v*)", "Bash(git push origin v*)", "Bash(git -C * status*)", "Bash(npm run check)", "Bash(npm --prefix * run check)", "Bash(playwright-cli *)", "Bash(git add docs/tickets/*)", "Bash(git commit *)", "Read", "Glob", "Grep"]
 system_prompt     = ".bridle/roles/manager.md"
 # Started by the orchestrator when there's work, stopped when idle.
 autostart         = false
