@@ -2,11 +2,12 @@
 id = "mu-xs7n"
 title = "Week view: use time --json 'errors' for duplicate start/end; drop the raw-Log parsing"
 kind = "chore"
-state = "pending"
+state = "integrated"
 created_at = "2026-11-17T12:20:29.874Z"
-updated_at = "2026-11-21T22:35:23.438757603Z"
+updated_at = "2026-12-19T16:16:32.826749686Z"
 created_by = "external:orchestrator"
 watchers = ["external:orchestrator"]
+commit = "cc80c0b"
 ticket = "xs7n"
 +++
 
@@ -42,3 +43,6 @@ Orchestrator review of merge cc80c0b (v0.32.4): read the code diff. rawLog() is 
 
 ### note · system · 2026-11-21T22:35:23.365Z
 open 4h, never planned: back to pending. Ready it again once someone will plan it.
+
+### note · external:orchestrator · 2026-12-19T16:16:32.826Z
+integrated: cc80c0b

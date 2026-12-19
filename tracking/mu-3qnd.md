@@ -2,11 +2,12 @@
 id = "mu-3qnd"
 title = "Lists page: Skip button sized like the link button (it's too big)"
 kind = "fix"
-state = "pending"
+state = "integrated"
 created_at = "2026-11-21T18:04:14.842Z"
-updated_at = "2026-11-21T22:32:23.080995954Z"
+updated_at = "2026-12-19T16:16:33.418368014Z"
 created_by = "external:aide"
 watchers = ["external:aide"]
+commit = "e4ae527"
 ticket = "3qnd"
 +++
 
@@ -34,3 +35,6 @@ Orchestrator review of merge e4ae527 (v0.32.3): opened lists-390 myself. Skip an
 
 ### note · system · 2026-11-21T22:32:23.015Z
 open 4h, never planned: back to pending. Ready it again once someone will plan it.
+
+### note · external:orchestrator · 2026-12-19T16:16:33.418Z
+integrated: e4ae527

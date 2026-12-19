@@ -2,11 +2,12 @@
 id = "mu-fdeq"
 title = "Phone alerts are lost for good if the server is unreachable when iOS renews the subscription"
 kind = "bug"
-state = "pending"
+state = "integrated"
 created_at = "2026-12-16T23:11:13.895Z"
-updated_at = "2026-12-17T03:21:26.455257499Z"
+updated_at = "2026-12-19T16:16:34.142573498Z"
 created_by = "external:orchestrator"
 watchers = ["external:orchestrator"]
+commit = "995cfdf"
 ticket = "fdeq"
 +++
 
@@ -49,3 +50,6 @@ Merge now. The next likely alert is 6:30 PM ET: if the merge isn't pushed by 6:2
 
 ### note · system · 2026-12-17T03:21:26.373Z
 open 4h, never planned: back to pending. Ready it again once someone will plan it.
+
+### note · external:orchestrator · 2026-12-19T16:16:34.142Z
+integrated: 995cfdf

@@ -2,11 +2,12 @@
 id = "mu-t2jr"
 title = "Message box draws underneath the week view date headers"
 kind = "bug"
-state = "pending"
+state = "integrated"
 created_at = "2026-11-09T17:23:16.143Z"
-updated_at = "2026-11-21T22:16:21.814744912Z"
+updated_at = "2026-12-19T16:16:32.459509479Z"
 created_by = "external:aide"
 watchers = ["external:aide"]
+commit = "0f7622c"
 ticket = "t2jr"
 +++
 
@@ -28,3 +29,6 @@ Orchestrator review of merge 0f7622c (v0.32.2): one-line z-index change (.overla
 
 ### note · system · 2026-11-21T22:16:21.744Z
 open 4h, never planned: back to pending. Ready it again once someone will plan it.
+
+### note · external:orchestrator · 2026-12-19T16:16:32.459Z
+integrated: 0f7622c

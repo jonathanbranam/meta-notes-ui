@@ -2,11 +2,12 @@
 id = "mu-cy7s"
 title = "Note page draws [<] from lines as open tasks"
 kind = "bug"
-state = "pending"
+state = "integrated"
 created_at = "2026-11-09T15:01:09.867Z"
-updated_at = "2026-11-21T22:10:21.209208238Z"
+updated_at = "2026-12-19T16:16:32.270862184Z"
 created_by = "external:orchestrator"
 watchers = ["external:orchestrator"]
+commit = "65bb1d7"
 ticket = "cy7s"
 +++
 
@@ -27,3 +28,6 @@ Orchestrator review of merge 65bb1d7 (v0.32.1): opened status-390 myself. Each [
 
 ### note · system · 2026-11-21T22:10:21.143Z
 open 4h, never planned: back to pending. Ready it again once someone will plan it.
+
+### note · external:orchestrator · 2026-12-19T16:16:32.270Z
+integrated: 65bb1d7

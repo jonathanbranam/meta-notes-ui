@@ -2,11 +2,12 @@
 id = "mu-9gqq"
 title = "List page: the check-off mark is a letter X drawn outside its box; checkboxes look broken"
 kind = "bug"
-state = "pending"
+state = "integrated"
 created_at = "2026-11-21T17:36:24.830Z"
-updated_at = "2026-11-21T21:53:20.343260980Z"
+updated_at = "2026-12-19T16:16:33.004494125Z"
 created_by = "external:aide"
 watchers = ["external:aide"]
+commit = "407c267"
 ticket = "9gqq"
 +++
 
@@ -54,3 +55,6 @@ Orchestrator review of merge 407c267 (v0.31.4): read the diff (style.css, ListsV
 
 ### note · system · 2026-11-21T21:53:20.293Z
 open 4h, never planned: back to pending. Ready it again once someone will plan it.
+
+### note · external:orchestrator · 2026-12-19T16:16:33.004Z
+integrated: 407c267
