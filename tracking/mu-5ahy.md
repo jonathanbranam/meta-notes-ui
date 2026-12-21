@@ -2,11 +2,13 @@
 id = "mu-5ahy"
 title = 'Lists: cancel an item ("not doing") from the UI, not only check it'
 kind = "feature"
-state = "pending"
+state = "integrated"
 created_at = "2026-11-21T17:08:17.063Z"
-updated_at = "2026-11-21T22:02:20.787060446Z"
+updated_at = "2026-12-21T16:19:35.974692532Z"
 created_by = "external:aide"
 watchers = ["external:aide"]
+branch = "bridle/list-cancel"
+commit = "abbf02db141c21a8ea5e8a00596efab6e7d6e3f7"
 ticket = "5ahy"
 +++
 
@@ -47,3 +49,9 @@ Orchestrator review of merge abbf02d (v0.32.0): read the diffstat (ListsView.tsx
 
 ### note · system · 2026-11-21T22:02:20.722Z
 open 4h, never planned: back to pending. Ready it again once someone will plan it.
+
+### note · external:orchestrator · 2026-12-21T16:19:35.347Z
+integrated: abbf02db141c21a8ea5e8a00596efab6e7d6e3f7 (branch bridle/list-cancel)
+
+### note · external:orchestrator · 2026-12-21T16:19:35.974Z
+cleanup: removed nothing
