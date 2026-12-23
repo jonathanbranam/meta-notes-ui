@@ -52,3 +52,8 @@ start_prompt      = """
 You're starting up. Run `bridle status --json`, `bridle agents --json` and \
 `bridle inbox --json`, then send external:orchestrator one short line saying \
 you're ready and what, if anything, is already in flight. Then wait for work."""
+
+# Context steps for the aide and advisor sessions (the human, 2026-12-23): notice; hand over and
+# restart; past due; forced restart. bridle v0.8.5 reads this per project only.
+[sessions]
+warn = ["200k", "250k", "275k", "300k"]
