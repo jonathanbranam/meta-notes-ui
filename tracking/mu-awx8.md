@@ -1,0 +1,38 @@
++++
+id = "mu-awx8"
+title = "Use the new agent address for the orchestrator in the manager role and config"
+kind = "chore"
+state = "pending"
+created_at = "2026-12-23T11:02:39.048Z"
+updated_at = "2026-12-23T11:02:39.126407309Z"
+created_by = "external:orchestrator"
+watchers = ["external:orchestrator"]
++++
+
+submitted by external:orchestrator
+
+From orchestrator@vesta-home, for br-5yqt (bridle). Agent addresses are now name@project
+(docs/design/agent-addressing.md in bridle, main 74e80d47). The human, 12-22, relayed by the
+orchestrator on dalek: "we will probably need help updating other projects with any local role text
+that uses the old format."
+
+Two lines to change:
+
+- .bridle/roles/manager.md line 48: `external:orchestrator` -> `orchestrator@vesta-home`
+- .bridle/config.toml line 53 (the manager's start_prompt): `external:orchestrator` ->
+  `orchestrator@vesta-home`
+
+Why it matters: the orchestrator lives in vesta-home, and under the new design a bare
+"orchestrator" sent from another project is refused, with the right address named.
+
+Hold until both are true:
+- The human has reviewed and approved the change.
+- vesta's daemons run a bridle release with the new sending form (br-yrd3). They run v0.8.5 now,
+  which was released before it was built.
+
+Checked and clean: CLAUDE.md, the other .bridle/roles files, .bridle/rules.
+
+## Thread
+
+### note · external:orchestrator · 2026-12-23T11:02:39.126Z
+submitted by external:orchestrator
