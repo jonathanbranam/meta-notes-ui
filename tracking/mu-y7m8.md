@@ -4,7 +4,7 @@ title = "Notes UI slows down when many files change: one full tree load per file
 kind = "fix"
 state = "open"
 created_at = "2026-12-24T20:18:34.269Z"
-updated_at = "2026-12-24T20:18:48.840698802Z"
+updated_at = "2026-12-24T20:25:21.296471414Z"
 created_by = "external:orchestrator"
 watchers = ["external:orchestrator"]
 ticket = "y7m8"
@@ -16,3 +16,27 @@ docs/tickets/open/tree-reload-storm-y7m8.md
 
 ### note · external:orchestrator · 2026-12-24T20:18:48.840Z
 readied by external:orchestrator
+
+### note · agent:tree-burst · 2026-12-24T20:25:21.296Z
+Done in 38d1f99 (branch bridle/tree-burst), v0.33.5.
+
+Burst: throwaway copy of examples/notes (git repo), one headless page on area/health.md, 1000 .md files created in .scratch/ and then deleted.
+
+              /api/tree  /api/backlinks  server CPU (with git)  idle after last change
+    before    2001       2000            16.48 s               11.3 s
+    after        3          2             2.13 s                2.0 s
+
+The example root is small, so on the real root the "before" cost per request is much larger.
+
+Changes:
+- client/src/join-loads.ts: tree and backlink loads wait 300 ms after a burst (2 s at most under a steady stream), one runs at a time and one more is remembered. Both fetches give up after 60 s so a hung one cannot block the rest.
+- server/single-flight.ts: /api/tree requests made during a walk share the one walk that starts after it, so none gets an older list.
+- server/tree.ts: a folder that disappears mid-walk is skipped.
+- design/specs/tree.md r-c7dc (s-93cf, s-924f, s-479f).
+
+Browser (1280 and 390 wide, throwaway server): a new note shows in the tree and quick open; a renamed one shows under the new name only; a deleted one leaves both; a new backlink appears and goes; no page errors; no reload. Looked at the screenshots: tree, drawer and quick open list look right at both widths.
+Screenshots: /srv/shared/work/meta-notes-ui-work/screenshots/mu-y7m8/final/ (added-, renamed-, removed-, quickopen-*-{1280,390}.png). The files one level up are from a first run with a wrong probe; ignore them (an rm of them was blocked for lack of approval).
+
+Check: npm run check green. vitest 125 passed (28 files), specs 296 passed, build ok.
+
+Found, not fixed: each file event still bumps refreshKey in App.tsx. Today debounces it, but Week, Tasks, Lists and tag views refetch once per event, and those run meta-notes processes, so a burst with one of them open is probably still slow. Suggest a follow-up ticket that joins refreshKey the same way.
