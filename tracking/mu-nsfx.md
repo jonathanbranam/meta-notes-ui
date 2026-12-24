@@ -2,11 +2,12 @@
 id = "mu-nsfx"
 title = "Quick open (Cmd/Ctrl+K) lists files in hidden and git-ignored folders"
 kind = "fix"
-state = "open"
+state = "integrated"
 created_at = "2026-12-24T16:23:46.858Z"
-updated_at = "2026-12-24T16:44:29.492346662Z"
+updated_at = "2026-12-24T16:45:03.741783784Z"
 created_by = "external:aide"
 watchers = ["external:aide"]
+commit = "70a91f4aca981ef44b91bf812e61e87117878bcf"
 ticket = "nsfx"
 +++
 
@@ -49,3 +50,6 @@ Read the whole diff: it does what the ticket asks and nothing else. Clicked thro
 Only console error: 404 on /api/push/key.
 I did not rerun npm run check; the worker's and manager-3's runs were green. I looked at 3 of the worker's 10 screenshots: they look right.
 The manager's missing permission to start a throwaway server is a separate matter: it changes the manager's allowed commands, so it needs the human's OK. Not changed here.
+
+### note · external:orchestrator · 2026-12-24T16:45:03.741Z
+integrated: 70a91f4aca981ef44b91bf812e61e87117878bcf
