@@ -4,7 +4,7 @@ title = "Quick open (Cmd/Ctrl+K) lists files in hidden and git-ignored folders"
 kind = "fix"
 state = "open"
 created_at = "2026-12-24T16:23:46.858Z"
-updated_at = "2026-12-24T16:23:50.749463400Z"
+updated_at = "2026-12-24T16:39:44.739752423Z"
 created_by = "external:aide"
 watchers = ["external:aide"]
 ticket = "nsfx"
@@ -16,3 +16,22 @@ docs/tickets/open/quick-open-hidden-nsfx.md
 
 ### note · external:aide · 2026-12-24T16:23:50.749Z
 readied by external:aide
+
+### note · agent:quickopen-ignore · 2026-12-24T16:39:44.739Z
+Done: c972614 on bridle/quickopen-ignore (v0.33.4). main merge: already up to date.
+npm run check on that commit: exit 0; case check and tsc clean; vitest 26 files / 121 tests; specs 293/293, spec check 0 errors 0 warnings; build OK.
+
+How: /api/tree marks files quickSkip (dot name, or in `git ls-files --others --ignored --exclude-standard --directory`; one execFile call per request, no shell; tracked files are not listed; any git failure = dot rule only). Used ls-files rather than check-ignore: no path list to feed it, and it does not abort on submodule paths. The client also reloads the tree when a .gitignore changes. Added examples/notes/.drafts/flour.md + resource/drafts.md.
+
+/api/tree median (20 runs, generated root: 624 ordinary files, 5777 under dot names, 5747 ignored): 165 ms before, 182 ms after; 181 ms with nothing ignored.
+
+Browser (throwaway server, port 0, temp example root made a git repo with scratch/ ignored; 1280px and 390px, same at both; server stopped):
+- dot folder not offered: "flour" (.drafts/flour.md, scratch/flour-junk.md) and "gitignore" gave no hits.
+- git-ignored non-dot folder not offered: same "flour" search; after emptying .gitignore, "junk" offered scratch/flour-junk without a reload (1280px only).
+- ordinary note offered: "starter" gave project/make-bread/starter.
+- link to dot-folder note opens: [[.drafts/flour]] opened .drafts/flour with its backlink.
+- tree unchanged: .drafts, scratch, .gitignore still listed.
+- no git repo: covered by spec only, not in the browser.
+Screenshots looked right (no layout change), in $BRIDLE_WORKSPACE/screenshots/mu-nsfx/: quick-{flour,gitignore,starter}-{1280,390}.png, link-{1280,390}.png, tree-{1280,390}.png.
+
+No CHANGELOG in this repo, so no line added.
