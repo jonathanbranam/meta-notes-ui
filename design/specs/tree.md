@@ -258,6 +258,36 @@ over the draft.
 - **WHEN** another kind of file changes
 - **THEN** it does not
 
+### Requirement: A burst of changes costs few tree loads  {#r-c7dc}
+
+A burst of file changes SHALL cost a few tree and backlink loads, not one per
+file. While the client's load runs it SHALL remember at most one more, and it
+SHALL wait briefly after a burst before loading. Tree requests that arrive
+together SHALL share a walk, and a request that arrives after a change SHALL
+NOT be answered with a list from before it.
+
+#### Scenario: Many added files cost few loads  {#s-93cf}
+
+*Verification*: **executable**
+
+- **WHEN** 200 notes are added and the client is told of each
+- **THEN** the client loads the tree at most 3 times
+- **AND** the last tree it loaded holds the file "burst/n199.md"
+
+#### Scenario: A request after a change sees it  {#s-924f}
+
+*Verification*: **executable**
+
+- **WHEN** a note "late.md" is added while the tree is being requested and the tree is requested again
+- **THEN** the second tree holds the file "late.md"
+
+#### Scenario: A folder removed during the walk  {#s-479f}
+
+*Verification*: **executable**
+
+- **WHEN** a folder is removed while the tree is being walked
+- **THEN** the walk lists the other files and not that folder
+
 ### Requirement: The top bar fits a phone  {#r-74e7}
 
 The client SHALL keep the top bar's buttons on one fixed-size row and show the open file's name on its own row below, clipped with an ellipsis, so a long name never widens the page. In an installed app (display-mode standalone) the bar SHALL also have Back and Forward buttons that move through the browser history. The tree's folder and file names SHALL be readable in dark mode, and checkboxes SHALL be at least 1.25rem.

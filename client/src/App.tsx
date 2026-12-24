@@ -6,6 +6,7 @@ import type { BacklinksResponse, ChangeEvent, CommitStatus, NoteResponse, TreeNo
 import { isOpen, metaNotes, statusName, parseFrontmatter, valueSegments, type PropValue, type RenderContext } from "./markdown";
 import { clampTreeWidth, readTreePane, writeTreePane } from "./tree-pane";
 import { isNewVersion } from "./version";
+import { joinLoads } from "./join-loads";
 import { AddTask } from "./AddTask";
 import { TimeLogPanel } from "./TimeLog";
 import { EditableCell, rowCells } from "./TimeCell";
@@ -40,8 +41,8 @@ function clock(d: Date) {
   return { today: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, nowMinutes: d.getHours() * 60 + d.getMinutes() };
 }
 
-async function getJson<T>(url: string): Promise<T> {
-  const res = await fetch(url);
+async function getJson<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, init);
   if (!res.ok) throw new Error(`${res.status}`);
   return (await res.json()) as T;
 }
@@ -366,7 +367,8 @@ export function App() {
 
   const loadTree = useCallback(
     () =>
-      getJson<TreeNode[]>("/api/tree")
+      // Joined loads wait for this one, so it must not hang for ever.
+      getJson<TreeNode[]>("/api/tree", { signal: AbortSignal.timeout(60_000) })
         .then((t) => {
           setTree(t);
           // A stored page that is gone from the root opens Today instead (design/specs/lastpage.md).
@@ -410,13 +412,18 @@ export function App() {
       });
   }, []);
 
-  const loadBacklinks = useCallback(() => {
+  const loadBacklinks = useCallback(async () => {
     const p = pathRef.current;
     if (!p || p === TODAY_PATH || p === NOW_TAB_PATH || p.startsWith(WEEK_PATH) || tabOf(p) === "lists" || !isNote(p)) return setBacklinks([]);
-    getJson<BacklinksResponse>(`/api/backlinks?path=${encodeURIComponent(p)}`)
-      .then((b) => setBacklinks(b.backlinks))
-      .catch(() => setBacklinks([]));
+    // A reply for a page since left is dropped; the load remembered for the new page follows.
+    const show = (list: string[]) => void (pathRef.current === p && setBacklinks(list));
+    await getJson<BacklinksResponse>(`/api/backlinks?path=${encodeURIComponent(p)}`, { signal: AbortSignal.timeout(60_000) })
+      .then((b) => show(b.backlinks))
+      .catch(() => show([]));
   }, []);
+  // A burst of changes asks for these once per file; the loads are joined.
+  const [treeLoads] = useState(() => joinLoads(loadTree));
+  const [backlinkLoads] = useState(() => joinLoads(loadBacklinks));
 
   // Opens a list item's source task on Home, scrolled to its line once the note shows.
   const [focus, setFocus] = useState<{ path: string; src: ListSource } | null>(null);
@@ -464,7 +471,10 @@ export function App() {
   }, [target, note, path]);
 
   useEffect(loadNote, [path, loadNote]);
-  useEffect(loadBacklinks, [path, loadBacklinks]);
+  useEffect(() => {
+    setBacklinks([]);
+    backlinkLoads.now();
+  }, [path, backlinkLoads]);
   useEffect(() => {
     if (path) writeLastPage(path);
   }, [path]);
@@ -473,7 +483,7 @@ export function App() {
     const t = setInterval(() => setNow(new Date()), 60_000);
     return () => clearInterval(t);
   }, []);
-  useEffect(() => void loadTree(), [loadTree]);
+  useEffect(() => treeLoads.now(), [treeLoads]);
 
   // Live updates: re-fetch the tree on add/remove and the open note when it changes. Backlinks only
   // when a note may have changed them; after a reconnect (events were missed) everything is re-fetched.
@@ -483,9 +493,9 @@ export function App() {
     es.onopen = () => {
       if (opened) {
         void checkVersion();
-        void loadTree();
+        treeLoads.soon();
         loadNote();
-        loadBacklinks();
+        backlinkLoads.soon();
         setRefreshKey((k) => k + 1);
       }
       opened = true;
@@ -494,13 +504,13 @@ export function App() {
     es.onmessage = (m) => {
       const e = JSON.parse(m.data) as ChangeEvent;
       // A changed .gitignore changes what quick open offers, which the tree carries.
-      if (e.type !== "changed" || e.path.endsWith(".gitignore")) void loadTree();
+      if (e.type !== "changed" || e.path.endsWith(".gitignore")) treeLoads.soon();
       if (e.path === pathRef.current) loadNote();
       setRefreshKey((k) => k + 1);
-      if (e.path.endsWith(".md")) loadBacklinks();
+      if (e.path.endsWith(".md")) backlinkLoads.soon();
     };
     return () => es.close();
-  }, [loadTree, loadNote, loadBacklinks, checkVersion]);
+  }, [treeLoads, loadNote, backlinkLoads, checkVersion]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

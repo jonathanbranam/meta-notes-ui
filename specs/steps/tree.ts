@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, realpath, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, realpath, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
@@ -6,8 +6,10 @@ import { afterEach, expect } from "vitest";
 import type { Steps } from "vitest-bridle";
 import type { ChangeEvent, TreeNode } from "../../shared/types.js";
 import { flattenFiles, quickOpen } from "../../client/src/notes.js";
+import { joinLoads } from "../../client/src/join-loads.js";
 import { createApp } from "../../server/app.js";
 import { makeFixtureRoot } from "../../server/fixture.js";
+import { listTree } from "../../server/tree.js";
 import { watchRoot } from "../../server/watcher.js";
 
 const TOKEN = "s3cret-token";
@@ -92,7 +94,61 @@ const hasEvent = (w: Record<string, any>, type: string, p: string) =>
 const file = (w: Record<string, any>, rel: string) => path.join(w.wroot, rel);
 const linux = process.platform === "linux";
 
+/** An app over a fixture root, and a fetch of its tree. */
+async function treeApp() {
+  const { root } = await makeFixtureRoot();
+  const app = createApp({ root, token: TOKEN, version: "0.0.0", subscribe: () => () => {} });
+  const load = async () => (await (await app.request("/api/tree", { headers: auth })).json()) as TreeNode[];
+  return { root, load };
+}
+
 export function treeSteps(steps: Steps) {
+  steps.when(/^200 notes are added and the client is told of each$/, async (w) => {
+    const { root, load } = await treeApp();
+    w.loads = 0;
+    const loads = joinLoads(async () => {
+      w.loads++;
+      w.tree = await load();
+    }, 50);
+    await mkdir(path.join(root, "burst"));
+    for (let i = 0; i < 200; i++) {
+      await writeFile(path.join(root, `burst/n${i}.md`), "x");
+      loads.soon();
+    }
+    await until(() => flattenFiles(w.tree ?? []).some((f) => f.path === "burst/n199.md"));
+    await sleep(150);
+  });
+  steps.then(/^the client loads the tree at most (\d+) times$/, (w, n) => {
+    expect(w.loads).toBeLessThanOrEqual(Number(n));
+  });
+  steps.then(/^the last tree it loaded holds the file "([^"]+)"$/, (w, p) => {
+    expect(flattenFiles(w.tree).map((f) => f.path)).toContain(p);
+  });
+  steps.when(/^a note "([^"]+)" is added while the tree is being requested and the tree is requested again$/, async (w, p) => {
+    const { root, load } = await treeApp();
+    const first = load();
+    await writeFile(path.join(root, p), "x");
+    [, w.second] = await Promise.all([first, load()]);
+  });
+  steps.then(/^the second tree holds the file "([^"]+)"$/, (w, p) => {
+    expect(flattenFiles(w.second).map((f) => f.path)).toContain(p);
+  });
+  steps.when(/^a folder is removed while the tree is being walked$/, async (w) => {
+    const { root } = await makeFixtureRoot();
+    await mkdir(path.join(root, "gone"));
+    await writeFile(path.join(root, "gone/x.md"), "x");
+    // Removed after its parent listed it, before it is read itself.
+    w.tree = await listTree(root, "", async (dir) => {
+      if (dir === path.join(root, "gone")) await rm(dir, { recursive: true });
+      return readdir(dir, { withFileTypes: true });
+    });
+  });
+  steps.then(/^the walk lists the other files and not that folder$/, (w) => {
+    const paths = flatten(w.tree).map((n) => n.path);
+    expect(paths).toContain("root.md");
+    expect(paths).not.toContain("gone");
+  });
+
   steps.then(/^the top-level names are "([^"]+)"$/, async (w, names) => {
     expect((await treeOf(w)).map((n: TreeNode) => n.name)).toEqual(names.split(", "));
   });
