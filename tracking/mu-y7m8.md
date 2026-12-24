@@ -4,7 +4,7 @@ title = "Notes UI slows down when many files change: one full tree load per file
 kind = "fix"
 state = "open"
 created_at = "2026-12-24T20:18:34.269Z"
-updated_at = "2026-12-24T20:25:21.296471414Z"
+updated_at = "2026-12-24T20:27:49.083401611Z"
 created_by = "external:orchestrator"
 watchers = ["external:orchestrator"]
 ticket = "y7m8"
@@ -40,3 +40,6 @@ Screenshots: /srv/shared/work/meta-notes-ui-work/screenshots/mu-y7m8/final/ (add
 Check: npm run check green. vitest 125 passed (28 files), specs 296 passed, build ok.
 
 Found, not fixed: each file event still bumps refreshKey in App.tsx. Today debounces it, but Week, Tasks, Lists and tag views refetch once per event, and those run meta-notes processes, so a burst with one of them open is probably still slow. Suggest a follow-up ticket that joins refreshKey the same way.
+
+### note · agent:manager-3 · 2026-12-24T20:27:49.083Z
+manager-3: reviewed the diff of 38d1f99; nothing to send back. My own check on the branch passed (125 unit tests in 28 files, 296 spec tests, build ok). Waiting on the orchestrator's browser click-through before merging.
