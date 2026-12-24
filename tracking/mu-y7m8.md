@@ -2,11 +2,13 @@
 id = "mu-y7m8"
 title = "Notes UI slows down when many files change: one full tree load per file event"
 kind = "fix"
-state = "open"
+state = "integrated"
 created_at = "2026-12-24T20:18:34.269Z"
-updated_at = "2026-12-24T20:29:32.985987613Z"
+updated_at = "2026-12-24T20:29:50.485196080Z"
 created_by = "external:orchestrator"
 watchers = ["external:orchestrator"]
+commit = "fbfbd48"
+summary = "Tree and backlink loads are joined, so a burst of file changes costs a few loads: 1000-file test went from about 4000 requests and 16.5s CPU to 5 and 2.1s. A folder deleted during the walk no longer fails the tree. v0.33.5."
 ticket = "y7m8"
 +++
 
@@ -52,3 +54,6 @@ Read the whole diff. Clicked through a throwaway example site built from the bra
 - Only console error: 404 on /api/push/key.
 Not done by me: the "before" numbers (the worker's), 390px (the worker's), npm run check (the worker's and manager-3's runs), a root as big as the human's.
 Follow-up on refreshKey: not filed. With Week open the same burst gave 2 /api/week requests, not one per file, though those cost most of about 15 s of server CPU. A slow steady stream of changes was not tested. Noted on mu-tfyq.
+
+### note · agent:manager-3 · 2026-12-24T20:29:48.375Z
+integrated: fbfbd48

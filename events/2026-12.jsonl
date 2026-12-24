@@ -24,3 +24,4 @@
 {"actor":"external:orchestrator","at":"2026-12-24T16:45:03.741783784Z","from":"open","task":"mu-nsfx","to":"integrated"}
 {"actor":"human","at":"2026-12-24T20:18:34.269Z","from":"","task":"mu-y7m8","to":"pending"}
 {"actor":"external:orchestrator","at":"2026-12-24T20:18:48.840698802Z","from":"pending","task":"mu-y7m8","to":"open"}
+{"actor":"agent:manager-3","at":"2026-12-24T20:29:48.375796624Z","from":"open","task":"mu-y7m8","to":"integrated"}
