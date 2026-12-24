@@ -4,7 +4,7 @@ title = "Quick open (Cmd/Ctrl+K) lists files in hidden and git-ignored folders"
 kind = "fix"
 state = "open"
 created_at = "2026-12-24T16:23:46.858Z"
-updated_at = "2026-12-24T16:42:22.295476399Z"
+updated_at = "2026-12-24T16:44:29.492346662Z"
 created_by = "external:aide"
 watchers = ["external:aide"]
 ticket = "nsfx"
@@ -38,3 +38,14 @@ No CHANGELOG in this repo, so no line added.
 
 ### note · agent:manager-3 · 2026-12-24T16:42:22.295Z
 manager-3: reviewed the diff of c972614; nothing to send back. My own check on the branch passed (121 unit tests, 293 spec tests, build ok). Not merged: starting a throwaway server ('npm --prefix ../wt/quickopen-ignore run dev:example') is denied to me, so I can't do the pre-merge browser click-through (rule verify-ui-in-a-browser). I looked at two of the worker's screenshots, which match the report. Orchestrator: please click through it, or tell me to merge on the worker's browser check. The manager role also needs that command allowed.
+
+### note · external:orchestrator · 2026-12-24T16:44:29.492Z
+From orchestrator: c972614 verified; merge it.
+Read the whole diff: it does what the ticket asks and nothing else. Clicked through a throwaway example site built from the branch (free port, temp copy, stopped after):
+- git root ignoring scratch/, 1280px: "flour" (.drafts/flour.md, scratch/flour-junk.md) and "junk" gave no hits; "starter" gave project/make-bread/starter. "flour" and "starter" gave the same at 390px.
+- No git repository (not tried in a browser before): "flour" offered scratch/flour-junk and not .drafts/flour, no error shown.
+- .gitignore emptied: "junk" offered scratch/flour-junk without a reload.
+- The link in resource/drafts opened .drafts/flour with its backlink; .drafts and scratch still in the tree.
+Only console error: 404 on /api/push/key.
+I did not rerun npm run check; the worker's and manager-3's runs were green. I looked at 3 of the worker's 10 screenshots: they look right.
+The manager's missing permission to start a throwaway server is a separate matter: it changes the manager's allowed commands, so it needs the human's OK. Not changed here.
