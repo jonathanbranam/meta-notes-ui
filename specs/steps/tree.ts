@@ -1,9 +1,11 @@
 import { mkdir, mkdtemp, realpath, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 import { afterEach, expect } from "vitest";
 import type { Steps } from "vitest-bridle";
 import type { ChangeEvent, TreeNode } from "../../shared/types.js";
+import { flattenFiles, quickOpen } from "../../client/src/notes.js";
 import { createApp } from "../../server/app.js";
 import { makeFixtureRoot } from "../../server/fixture.js";
 import { watchRoot } from "../../server/watcher.js";
@@ -44,6 +46,28 @@ async function serverFor(w: Record<string, any>) {
   return w.app as ReturnType<typeof createApp>;
 }
 
+/** A fixture root with dot names and a "scratch" folder, as a git repository ignoring it or with none, and its tree. */
+async function quickRoot(w: Record<string, any>, git: boolean) {
+  const { root } = await makeFixtureRoot();
+  const put = async (rel: string, text: string) => {
+    await mkdir(path.dirname(path.join(root, rel)), { recursive: true });
+    await writeFile(path.join(root, rel), text);
+  };
+  await rm(path.join(root, ".git"), { recursive: true });
+  for (const rel of [".bridle/tmp/note.md", "area/.draft.md", "scratch/junk.md", "scratch/kept.md"]) await put(rel, "# Tmp\n");
+  if (git) {
+    await put(".gitignore", "scratch/\n");
+    execFileSync("git", ["init", "-q"], { cwd: root });
+    // Tracked despite the pattern, so not ignored.
+    execFileSync("git", ["add", "-f", "scratch/kept.md"], { cwd: root });
+  }
+  w.app = createApp({ root, token: TOKEN, version: "0.0.0", subscribe: () => () => {} });
+  w.tree = await (await w.app.request("/api/tree", { headers: auth })).json();
+}
+
+const offered = async (w: Record<string, any>, p: string) =>
+  quickOpen(flattenFiles(await treeOf(w)), p).some((f) => f.path === p);
+
 /** A throwaway empty root with a running watcher; closed by the world's cleanup. */
 async function watcherFor(w: Record<string, any>, setup?: (root: string) => Promise<void>) {
   w.wroot = await realpath(await mkdtemp(path.join(tmpdir(), "mnui-spec-w-")));
@@ -82,6 +106,11 @@ export function treeSteps(steps: Steps) {
   steps.then(/^the tree holds no "([^"]+)"$/, async (w, a) => {
     expect(flatten(await treeOf(w)).map((n) => n.name)).not.toContain(a);
   });
+
+  steps.when(/^quick open lists a git root that ignores "scratch\/"$/, (w) => quickRoot(w, true));
+  steps.when(/^quick open lists a root with no git repository$/, (w) => quickRoot(w, false));
+  steps.then(/^quick open offers "([^"]+)"$/, async (w, p) => expect(await offered(w, p)).toBe(true));
+  steps.then(/^quick open does not offer "([^"]+)"$/, async (w, p) => expect(await offered(w, p)).toBe(false));
 
   steps.then(/^the note text is "(.*)"$/, async (w, text) => {
     w.note = await w.res.json();

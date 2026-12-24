@@ -493,7 +493,8 @@ export function App() {
     es.addEventListener("commit", (m) => setCommitError((JSON.parse(m.data) as CommitStatus).error ?? ""));
     es.onmessage = (m) => {
       const e = JSON.parse(m.data) as ChangeEvent;
-      if (e.type !== "changed") void loadTree();
+      // A changed .gitignore changes what quick open offers, which the tree carries.
+      if (e.type !== "changed" || e.path.endsWith(".gitignore")) void loadTree();
       if (e.path === pathRef.current) loadNote();
       setRefreshKey((k) => k + 1);
       if (e.path.endsWith(".md")) loadBacklinks();

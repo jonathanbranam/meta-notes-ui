@@ -4,6 +4,8 @@ export interface TreeNode {
   path: string;
   type: "dir" | "file";
   children?: TreeNode[];
+  /** A file quick open leaves out: under a dot name, or ignored by git. */
+  quickSkip?: boolean;
 }
 
 export interface NoteResponse {

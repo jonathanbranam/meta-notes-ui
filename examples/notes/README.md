@@ -22,6 +22,7 @@ Tests and `npm run dev:example` copy it to a temp dir first
   a struck plan (`~standup~`) and `no plan` rows.
 - `plan/week/`, `plan/quarter/`: week and quarter notes linked from daily.
 - `resource/files/`: a PNG, a text file and a tiny PDF, to check that every file is listed and served; `area/Home Care.md` embeds the PNG both ways (`![[dot.png]]` and `![](../resource/files/dot.png)`).
+- `.drafts/flour.md`, linked from `resource/drafts.md`: a note in a dot folder, which quick open leaves out and the link still opens.
 - `resource/template/`: the templates `meta-notes init` installs.
 
 ## Calendar
