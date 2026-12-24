@@ -4,7 +4,7 @@ title = "Quick open (Cmd/Ctrl+K) lists files in hidden and git-ignored folders"
 kind = "fix"
 state = "open"
 created_at = "2026-12-24T16:23:46.858Z"
-updated_at = "2026-12-24T16:39:44.739752423Z"
+updated_at = "2026-12-24T16:42:22.295476399Z"
 created_by = "external:aide"
 watchers = ["external:aide"]
 ticket = "nsfx"
@@ -35,3 +35,6 @@ Browser (throwaway server, port 0, temp example root made a git repo with scratc
 Screenshots looked right (no layout change), in $BRIDLE_WORKSPACE/screenshots/mu-nsfx/: quick-{flour,gitignore,starter}-{1280,390}.png, link-{1280,390}.png, tree-{1280,390}.png.
 
 No CHANGELOG in this repo, so no line added.
+
+### note · agent:manager-3 · 2026-12-24T16:42:22.295Z
+manager-3: reviewed the diff of c972614; nothing to send back. My own check on the branch passed (121 unit tests, 293 spec tests, build ok). Not merged: starting a throwaway server ('npm --prefix ../wt/quickopen-ignore run dev:example') is denied to me, so I can't do the pre-merge browser click-through (rule verify-ui-in-a-browser). I looked at two of the worker's screenshots, which match the report. Orchestrator: please click through it, or tell me to merge on the worker's browser check. The manager role also needs that command allowed.
