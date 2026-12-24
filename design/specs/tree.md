@@ -275,3 +275,40 @@ The client SHALL keep the top bar's buttons on one fixed-size row and show the o
 
 - **WHEN** the app runs in standalone display mode
 - **THEN** Back and Forward buttons are shown and move through history
+
+### Requirement: Quick open offers only the project's own files  {#r-88a3}
+
+Quick open (Cmd/Ctrl+K) SHALL NOT offer a file when any segment of its
+root-relative path starts with `.`, or when git ignores it (git's own answer;
+a tracked file is not ignored). With no git repository or no `git` binary only
+the dot rule applies, with no error. The tree, links, backlinks and reopening
+the last page SHALL keep such files.
+
+#### Scenario: Dot names and git-ignored files are not offered  {#s-5bd5}
+
+*Verification*: **executable**
+
+- **WHEN** quick open lists a git root that ignores "scratch/"
+- **THEN** quick open does not offer ".bridle/tmp/note.md"
+- **AND** quick open does not offer "area/.draft.md"
+- **AND** quick open does not offer "scratch/junk.md"
+- **AND** quick open offers "area/health.md"
+- **AND** quick open offers "scratch/kept.md"
+- **AND** the tree holds the file "scratch/junk.md"
+
+#### Scenario: Without a git repository the dot rule still applies  {#s-0e7c}
+
+*Verification*: **executable**
+
+- **WHEN** quick open lists a root with no git repository
+- **THEN** quick open does not offer ".bridle/tmp/note.md"
+- **AND** quick open offers "area/health.md"
+- **AND** quick open offers "scratch/junk.md"
+
+#### Scenario: A link to a note in a dot folder opens  {#s-250f}
+
+*Verification*: **executable**
+
+- **WHEN** quick open lists a git root that ignores "scratch/"
+- **AND** a client requests the note ".bridle/tmp/note.md" with the right token
+- **THEN** the note text is "# Tmp\n"

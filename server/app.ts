@@ -12,6 +12,7 @@ import { editRoutes, runMetaNotes } from "./edits.js";
 import { messageRoutes, type MessageConfig } from "./message.js";
 import { pushRoutes, type PushConfig } from "./push-routes.js";
 import { confine, PathError } from "./paths.js";
+import { markQuickSkip } from "./quick-skip.js";
 import { createLoginStore, SESSION_MS, verifyLogin, type LoginStore } from "./login.js";
 import { tokenMatches } from "./token.js";
 import { listTree } from "./tree.js";
@@ -177,7 +178,7 @@ export function createApp(opts: AppOptions): Hono {
     return c.json(await aliases.value);
   });
 
-  app.get("/api/tree", async (c) => c.json(await listTree(root)));
+  app.get("/api/tree", async (c) => c.json(await markQuickSkip(root, listTree(root))));
 
   app.get("/api/note", async (c) => {
     const rel = c.req.query("path") ?? "";
