@@ -13,6 +13,7 @@ import { messageRoutes, type MessageConfig } from "./message.js";
 import { pushRoutes, type PushConfig } from "./push-routes.js";
 import { confine, PathError } from "./paths.js";
 import { markQuickSkip } from "./quick-skip.js";
+import { singleFlight } from "./single-flight.js";
 import { createLoginStore, SESSION_MS, verifyLogin, type LoginStore } from "./login.js";
 import { tokenMatches } from "./token.js";
 import { listTree } from "./tree.js";
@@ -98,6 +99,8 @@ export function createApp(opts: AppOptions): Hono {
   const failDelay = opts.failDelayMs ?? 1000;
   const backlinks = createBacklinks(root);
   const commits = opts.commits ?? NO_COMMITS;
+  // One walk and one `git ls-files` however many ask at once.
+  const tree = singleFlight(() => markQuickSkip(root, listTree(root)));
 
   // Tag aliases come from the CLI, read lazily and kept while .meta-notes is unchanged. A failure is not kept.
   let aliases: { mtime: number; value: Promise<TagAliasesResponse> } | null = null;
@@ -178,7 +181,7 @@ export function createApp(opts: AppOptions): Hono {
     return c.json(await aliases.value);
   });
 
-  app.get("/api/tree", async (c) => c.json(await markQuickSkip(root, listTree(root))));
+  app.get("/api/tree", async (c) => c.json(await tree()));
 
   app.get("/api/note", async (c) => {
     const rel = c.req.query("path") ?? "";

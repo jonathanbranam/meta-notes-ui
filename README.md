@@ -6,7 +6,7 @@ change, with editing and tools tailored to meta-notes' conventions (wiki
 links, tasks, the Time Block and Time Log, frontmatter), alerts and
 reminders. Roughly Obsidian, with plugins for one person's system.
 
-Status: v0.33.4, v1 in development.
+Status: v0.33.5, v1 in development.
 
 ## How it fits
 
@@ -72,6 +72,8 @@ API: `GET /api/version`, `/api/tree`, `/api/note?path=`, `/api/file?path=`, `/ap
 (today's daily note path, via `meta-notes note daily`), `/api/events` (SSE of
 `{type: changed|added|removed, path}`, debounced 200 ms, from one recursive
 watch of the root; on Linux one watch per non-hidden directory, so `.git` and `.venv` cost nothing).
+A burst of changes costs a few loads: the client joins its tree and backlink loads, and concurrent
+`/api/tree` requests share one walk.
 
 Quick open (Cmd/Ctrl+K) leaves out files under a dot name and files git ignores (one `git ls-files`
 per `/api/tree`; without a repository or `git`, only the dot rule). `/api/tree` marks them
