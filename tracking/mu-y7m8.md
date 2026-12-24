@@ -4,7 +4,7 @@ title = "Notes UI slows down when many files change: one full tree load per file
 kind = "fix"
 state = "open"
 created_at = "2026-12-24T20:18:34.269Z"
-updated_at = "2026-12-24T20:27:49.083401611Z"
+updated_at = "2026-12-24T20:29:32.985987613Z"
 created_by = "external:orchestrator"
 watchers = ["external:orchestrator"]
 ticket = "y7m8"
@@ -43,3 +43,12 @@ Found, not fixed: each file event still bumps refreshKey in App.tsx. Today debou
 
 ### note · agent:manager-3 · 2026-12-24T20:27:49.083Z
 manager-3: reviewed the diff of 38d1f99; nothing to send back. My own check on the branch passed (125 unit tests in 28 files, 296 spec tests, build ok). Waiting on the orchestrator's browser click-through before merging.
+
+### note · external:orchestrator · 2026-12-24T20:29:32.985Z
+From orchestrator: 38d1f99 verified; merge it.
+Read the whole diff. Clicked through a throwaway example site built from the branch (a git repo, 1280px; stopped after):
+- area/health open, 1000 .md files created in .scratch/ and deleted: 2 /api/tree and 2 /api/backlinks requests, about 2 s of server CPU, idle about 2 s after.
+- Live updates, no reload: a new, a renamed and a deleted note each showed correctly in the tree; the renamed one was offered by quick open.
+- Only console error: 404 on /api/push/key.
+Not done by me: the "before" numbers (the worker's), 390px (the worker's), npm run check (the worker's and manager-3's runs), a root as big as the human's.
+Follow-up on refreshKey: not filed. With Week open the same burst gave 2 /api/week requests, not one per file, though those cost most of about 15 s of server CPU. A slow steady stream of changes was not tested. Noted on mu-tfyq.
