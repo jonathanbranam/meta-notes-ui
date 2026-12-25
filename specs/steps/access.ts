@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, stat, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, expect } from "vitest";
@@ -47,7 +47,70 @@ async function get(world: Record<string, any>, url: string, token?: string) {
   world.res = await app.request(url, { headers });
 }
 
+const ENV_TASK = "- [ ] KEY=abc #home 📅 2026-01-01\n";
+
+/** A fixture root with env files, one of them a note and one reached through symlinks, and its app. */
+async function envRoot(w: Record<string, any>) {
+  await appFor(w);
+  const files = [".env", ".env.local", "area/.env", "area/.ENV", ".env.d/key.txt", "area/.env.md"];
+  for (const rel of files) {
+    await mkdir(path.dirname(path.join(w.root, rel)), { recursive: true });
+    await writeFile(path.join(w.root, rel), ENV_TASK);
+  }
+  await symlink(".env", path.join(w.root, "env-link.txt"));
+  await symlink("../.env", path.join(w.root, "area/linked.md"));
+}
+
+const post = (w: Record<string, any>, url: string, body: unknown) =>
+  w.app.request(url, { method: "POST", headers: { authorization: `Bearer ${TOKEN}`, "content-type": "application/json" }, body: JSON.stringify(body) });
+
 export function accessSteps(steps: Steps) {
+  steps.when(/^a client asks for the file "([^"]+)" in a root holding env files$/, async (w, p) => {
+    await envRoot(w);
+    await get(w, `/api/file?path=${encodeURIComponent(p)}`, TOKEN);
+  });
+  steps.when(/^a client lists a root holding env files$/, async (w) => {
+    await envRoot(w);
+    await get(w, "/api/tree", TOKEN);
+  });
+  steps.then(/^no listed path holds "\.env"$/, async (w) => {
+    const text = await w.res.text();
+    expect(text).toContain("root.md");
+    expect(text.toLowerCase()).not.toContain(".env");
+    expect(text).not.toContain("linked");
+  });
+  steps.when(/^a client reads, edits and creates the note "([^"]+)" in a root holding env files$/, async (w, p) => {
+    await envRoot(w);
+    const app = w.app as ReturnType<typeof createApp>;
+    w.statuses = [
+      (await app.request(`/api/note?path=${encodeURIComponent(p)}`, { headers: { authorization: `Bearer ${TOKEN}` } })).status,
+      (await post(w, "/api/write", { path: p, from: 1, to: 1, expect: ENV_TASK.trim(), text: "x" })).status,
+      (await post(w, "/api/task", { path: p, line: 1, expect: ENV_TASK.trim(), status: "x" })).status,
+      (await post(w, "/api/new", { path: "area/.env.new.md" })).status,
+    ];
+    w.file = path.join(w.root, p);
+  });
+  steps.then(/^each is refused and the file is unchanged$/, async (w) => {
+    expect(w.statuses).toEqual([403, 400, 400, 400]);
+    expect(await readFile(w.file, "utf8")).toBe(ENV_TASK);
+  });
+  steps.when(/^a client asks for tagged and dated tasks in a root whose env files hold tasks$/, async (w) => {
+    await envRoot(w);
+    await writeFile(path.join(w.root, ".meta-notes"), "");
+    w.bodies = [];
+    for (const url of ["/api/tasks?tag=home", "/api/tasks/due", "/api/today"]) {
+      await get(w, url, TOKEN);
+      expect(w.res.status).toBe(200);
+      w.bodies.push(await w.res.json());
+    }
+  });
+  steps.then(/^none of the tasks come from an env file$/, (w) => {
+    const [tagged, due, today] = w.bodies.map((b: { tasks: { file: string }[] }) => b.tasks.map((t) => t.file));
+    expect(tagged).toEqual([]);
+    // The fixture's own task stays.
+    for (const files of [due, today]) expect(files).toEqual(["plan/daily/26-Q4/2026-10-04 Sun.md"]);
+  });
+
   steps.when(/^a client requests "([^"]+)" without a token$/, (w, url) => get(w, url));
   steps.when(/^a client requests "([^"]+)" with the token "([^"]+)"$/, (w, url, t) => get(w, url, t));
   steps.when(/^a client requests "([^"]+)" with the right token$/, (w, url) => get(w, url, TOKEN));

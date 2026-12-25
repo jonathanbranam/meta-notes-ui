@@ -4,11 +4,23 @@ import path from "node:path";
 /** Names never served or listed, at any depth (rule access). */
 export const HIDDEN = new Set([".git", ".venv", ".meta-notes-cache", "node_modules"]);
 
+/** `.env` and `.env.*` hold API keys. Any case: macOS would open `.env` as `.ENV`. */
+const ENV_NAME = /^\.env(\..*)?$/i;
+
+/** True for one file or folder name that is never served, listed, edited or watched. */
+export const isHiddenName = (name: string): boolean => HIDDEN.has(name) || ENV_NAME.test(name);
+
 export class PathError extends Error {}
 
 /** True when any segment of a root-relative path is a hidden name. */
 export function isHidden(rel: string): boolean {
-  return rel.split(/[\\/]/).some((s) => HIDDEN.has(s));
+  return rel.split(/[\\/]/).some(isHiddenName);
+}
+
+/** The entries naming a file `confine` accepts: what the CLI finds (it follows symlinks) is not all servable. */
+export async function servable<T>(root: string, items: T[], file: (item: T) => string): Promise<T[]> {
+  const ok = await Promise.all(items.map((i) => confine(root, file(i)).then(() => true, () => false)));
+  return items.filter((_, i) => ok[i]);
 }
 
 /**

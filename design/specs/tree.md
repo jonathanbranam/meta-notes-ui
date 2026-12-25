@@ -15,7 +15,7 @@ The server SHALL list the folders and files (of any type) under the notes
 root as a tree, with the PPARA folders (plan, project, area, resource, archive) first
 in that order, then other folders, then files, each group sorted by name. It
 SHALL skip hidden names (`.git`, `.venv`, `.meta-notes-cache`,
-`node_modules`) at any depth, symlinks and empty folders.
+`node_modules`, `.env`, `.env.*`) at any depth, symlinks and empty folders.
 
 #### Scenario: Order  {#s-1c8a}
 
@@ -130,7 +130,8 @@ disk.
 ### Requirement: Changes are watched by events  {#r-51e2}
 
 The server SHALL watch the whole notes root with file-system events, not
-timers, ignoring hidden names. On Linux, where a recursive watch would also
+timers, ignoring hidden names and everything under a `.bridle/tmp` folder
+(agents' scratch space, even one created after start). On Linux, where a recursive watch would also
 watch `.git` and `node_modules`, it SHALL watch each non-hidden directory
 itself, including directories created later, and stop watching those removed.
 
@@ -311,8 +312,8 @@ The client SHALL keep the top bar's buttons on one fixed-size row and show the o
 Quick open (Cmd/Ctrl+K) SHALL NOT offer a file when any segment of its
 root-relative path starts with `.`, or when git ignores it (git's own answer;
 a tracked file is not ignored). With no git repository or no `git` binary only
-the dot rule applies, with no error. The tree, links, backlinks and reopening
-the last page SHALL keep such files.
+the dot rule applies, with no error. `/api/tree`, links, backlinks and
+reopening the last page SHALL keep such files.
 
 #### Scenario: Dot names and git-ignored files are not offered  {#s-5bd5}
 
@@ -342,3 +343,34 @@ the last page SHALL keep such files.
 - **WHEN** quick open lists a git root that ignores "scratch/"
 - **AND** a client requests the note ".bridle/tmp/note.md" with the right token
 - **THEN** the note text is "# Tmp\n"
+
+### Requirement: The file tree draws only the project's own files  {#r-c4d2}
+
+The file tree SHALL leave out every file quick open does not offer, and every
+folder holding only such files, with no setting. Links to those files SHALL
+still open.
+
+#### Scenario: Dot names and git-ignored files are not drawn  {#s-b174}
+
+*Verification*: **executable**
+
+- **WHEN** quick open lists a git root that ignores "scratch/"
+- **THEN** the file tree draws no ".bridle", ".gitignore", "area/.draft.md" or "scratch/junk.md"
+- **AND** the file tree draws "scratch/kept.md" and "area/health.md"
+
+#### Scenario: A folder holding only hidden files is not drawn  {#s-b8d0}
+
+*Verification*: **executable**
+
+- **WHEN** quick open lists a root with no git repository
+- **THEN** the file tree draws no ".bridle" or ".bridle/tmp"
+
+#### Scenario: Scratch space is never watched  {#s-5d72}
+
+*Verification*: **executable**
+
+- **WHEN** a watched root has ".bridle/tmp" created after start and a file written in it
+- **AND** a note "n.md" is then written in that root
+- **THEN** an "added" event for "n.md" arrives
+- **AND** no event under ".bridle/tmp" arrives and it is not watched
+

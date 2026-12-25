@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import type { Hono } from "hono";
 import type { AgendaEvent, TodayResponse, TodayTask } from "../shared/types.js";
 import { runMetaNotes } from "./edits.js";
-import { confine } from "./paths.js";
+import { confine, servable } from "./paths.js";
 
 /** `GET /api/today`: what the Today view shows, all from the meta-notes CLI (and the daily note it names). */
 export function todayRoutes(app: Hono, root: string): void {
@@ -26,7 +26,7 @@ export function todayRoutes(app: Hono, root: string): void {
     const days = calendar.ok ? (calendar.days as { events?: AgendaEvent[] }[] | undefined) : undefined;
     const body: TodayResponse = {
       daily: note,
-      tasks: (tasks.tasks as TodayTask[] | undefined) ?? [],
+      tasks: await servable(root, (tasks.tasks as TodayTask[] | undefined) ?? [], (t) => t.file),
       agenda: days ? days.flatMap((d) => d.events ?? []) : null,
     };
     return c.json(body);

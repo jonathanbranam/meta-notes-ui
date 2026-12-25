@@ -1,7 +1,7 @@
 import type { Hono } from "hono";
 import type { Committer } from "./committer.js";
 import { runMetaNotes, type CliResult } from "./edits.js";
-import { confine } from "./paths.js";
+import { confine, servable } from "./paths.js";
 
 /** A list's root-relative path, if it is a note that exists inside the root. */
 async function listPath(root: string, rel: unknown): Promise<string | null> {
@@ -27,7 +27,8 @@ export function listRoutes(app: Hono, root: string, commits: Committer): void {
   app.get("/api/lists", async (c) => {
     const [ls, cur] = await Promise.all([runMetaNotes(root, ["list", "ls"]), runMetaNotes(root, ["list", "current"])]);
     if (!ls.ok) return c.json({ ok: false, error: ls.error ?? "meta-notes failed" }, 502);
-    const lists = [...((ls.lists as { date?: string }[] | undefined) ?? [])].sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
+    const found = (ls.lists as { list: string; date?: string }[] | undefined) ?? [];
+    const lists = (await servable(root, found, (l) => l.list)).sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
     return c.json({ ok: true, lists, current: cur.ok && typeof cur.list === "string" ? cur.list : null });
   });
 

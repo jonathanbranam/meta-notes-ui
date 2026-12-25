@@ -318,3 +318,58 @@ and `version`, and SHALL remove it on exit, including SIGINT and SIGTERM.
 
 - **WHEN** the running server is stopped, as SIGINT and SIGTERM do
 - **THEN** the info file is gone
+
+### Requirement: Env files are never reachable  {#r-69f3}
+
+The server SHALL never list, serve, edit or watch `.env` or `.env.*` (files or
+folders, any letter case) at any depth, tracked by git or not, refusing a
+request for one like any hidden name, including through a symlink. Tasks and
+lists the CLI finds in a file the server would refuse SHALL be left out.
+
+#### Scenario: Refused env files  {#s-bae4}
+
+*Verification*: **executable**
+
+- **WHEN** a client asks for the file "\<path\>" in a root holding env files
+- **THEN** the response status is 403
+
+*Examples*:
+
+| path              |
+| ----------------- |
+| .env              |
+| .env.local        |
+| area/.env         |
+| area/.ENV         |
+| env-link.txt      |
+| .env.d/key.txt    |
+
+#### Scenario: Env files are not listed  {#s-4030}
+
+*Verification*: **executable**
+
+- **WHEN** a client lists a root holding env files
+- **THEN** no listed path holds ".env"
+
+#### Scenario: Env notes are not read, edited or created  {#s-a92d}
+
+*Verification*: **executable**
+
+- **WHEN** a client reads, edits and creates the note "area/.env.md" in a root holding env files
+- **THEN** each is refused and the file is unchanged
+
+#### Scenario: Tasks in env files are left out  {#s-9c89}
+
+*Verification*: **executable**
+
+- **WHEN** a client asks for tagged and dated tasks in a root whose env files hold tasks
+- **THEN** none of the tasks come from an env file
+
+#### Scenario: Env files are not watched  {#s-bb1d}
+
+*Verification*: **executable**
+
+- **WHEN** ".env" and ".env.local" are written in a watched root and then "n.md"
+- **THEN** an "added" event for "n.md" arrives
+- **AND** no event for an env file arrives
+
