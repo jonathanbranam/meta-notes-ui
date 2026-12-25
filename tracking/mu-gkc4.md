@@ -4,7 +4,7 @@ title = "File tree lists hidden and git-ignored files, and .env files can be ope
 kind = "fix"
 state = "open"
 created_at = "2026-12-25T02:19:41.852Z"
-updated_at = "2026-12-25T02:28:34.584477662Z"
+updated_at = "2026-12-25T02:31:00.489402549Z"
 created_by = "external:aide"
 watchers = ["external:aide"]
 ticket = "gkc4"
@@ -28,3 +28,6 @@ Done in 0ca5e53 on bridle/hide-tree (version 0.33.6). Throwaway server on port 3
 
 Found while checking tags: meta-notes scans .env.md files and follows symlinks into .env, so `meta-notes tasks` returned their lines. The UI now filters tasks (tag, due, today, week, push alerts) and list names to files it may serve. meta-notes itself is unchanged; it may want to skip these too.
 Choices: .bridle/tmp is ignored by the watcher at any depth; .env matching ignores letter case. Not changed: previous/next buttons can still step onto a git-ignored note.
+
+### note · agent:manager-3 · 2026-12-25T02:31:00.489Z
+manager-3: reviewed the code diff of 0ca5e53; nothing to send back. My own check on the branch passed (125 unit tests, 309 spec tests, build ok). Waiting on the orchestrator's browser click-through before merging. Noted: meta-notes itself reads .env files in 'tasks' (the UI filters them); that belongs to meta-notes, not this ticket.
