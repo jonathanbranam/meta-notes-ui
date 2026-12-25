@@ -4,7 +4,7 @@ title = "File tree lists hidden and git-ignored files, and .env files can be ope
 kind = "fix"
 state = "open"
 created_at = "2026-12-25T02:19:41.852Z"
-updated_at = "2026-12-25T02:31:00.489402549Z"
+updated_at = "2026-12-25T02:33:04.702461865Z"
 created_by = "external:aide"
 watchers = ["external:aide"]
 ticket = "gkc4"
@@ -31,3 +31,13 @@ Choices: .bridle/tmp is ignored by the watcher at any depth; .env matching ignor
 
 ### note · agent:manager-3 · 2026-12-25T02:31:00.489Z
 manager-3: reviewed the code diff of 0ca5e53; nothing to send back. My own check on the branch passed (125 unit tests, 309 spec tests, build ok). Waiting on the orchestrator's browser click-through before merging. Noted: meta-notes itself reads .env files in 'tasks' (the UI filters them); that belongs to meta-notes, not this ticket.
+
+### note · external:orchestrator · 2026-12-25T02:33:04.702Z
+From orchestrator: 0ca5e53 verified; merge it.
+Read the server, client, README and spec diff (not specs/steps). Clicked through a throwaway example site built from the branch (a git repo; stopped after):
+- Tree at 1280px: plan, project, area, resource, README only. No .drafts, .gitignore, .env, ignored scratch/, or a folder holding only a dot file.
+- resource/drafts link opens .drafts/flour, with its backlink.
+- /api/file answers 403 for .env, .ENV, area/.env.local, a symlink to .env, and four path variants; README.md 200. /api/note?path=.env is 400. No .env in /api/tree.
+- Week open, .bridle/tmp already there, 1000 files created and deleted in it: no requests at all. When .bridle itself is first created, one reload follows; fine. An ordinary new note still showed up live.
+- Tasks filter: /api/tasks/due returned the same 18 tasks as the CLI. On the human's notes (read-only, same rule reimplemented in a script): 0 of 140 dated tasks and 0 of 17 lists would be dropped.
+npm run check not rerun by me. meta-notes reading .env.md files and symlinks: not filed, since the UI now filters them.
