@@ -6,7 +6,7 @@ change, with editing and tools tailored to meta-notes' conventions (wiki
 links, tasks, the Time Block and Time Log, frontmatter), alerts and
 reminders. Roughly Obsidian, with plugins for one person's system.
 
-Status: v0.33.5, v1 in development.
+Status: v0.33.6, v1 in development.
 
 ## How it fits
 
@@ -64,20 +64,23 @@ node <clone>/dist/server/index.js --root <notes root> [--port N] [--host H] --to
   images inline (also in notes, as `![](x.png)` or `![[x.png]]`), `.txt` as
   text, a PDF as a link that opens it raw, other files as a download link.
   `.git`, `.venv`,
-  `.meta-notes-cache` and `node_modules` are hidden, and nothing outside the
-  root (symlinks included) is read.
+  `.meta-notes-cache`, `node_modules`, `.env` and `.env.*` (any depth, tracked or not) are
+  hidden: never listed, served, edited or watched, and tasks the CLI finds in them are
+  left out. Nothing outside the root (symlinks included) is read.
 
 API: `GET /api/version`, `/api/tree`, `/api/note?path=`, `/api/file?path=`, `/api/backlinks?path=`
 (notes linking to one, link targets cached by mtime), `/api/daily`
 (today's daily note path, via `meta-notes note daily`), `/api/events` (SSE of
 `{type: changed|added|removed, path}`, debounced 200 ms, from one recursive
 watch of the root; on Linux one watch per non-hidden directory, so `.git` and `.venv` cost nothing).
+Nothing under a `.bridle/tmp` folder is watched, so pages there do not update live.
 A burst of changes costs a few loads: the client joins its tree and backlink loads, and concurrent
 `/api/tree` requests share one walk.
 
-Quick open (Cmd/Ctrl+K) leaves out files under a dot name and files git ignores (one `git ls-files`
-per `/api/tree`; without a repository or `git`, only the dot rule). `/api/tree` marks them
-`quickSkip`; the tree, links and backlinks still have them.
+Quick open (Cmd/Ctrl+K) and the file tree leave out files under a dot name and files git ignores
+(one `git ls-files` per `/api/tree`; without a repository or `git`, only the dot rule), and the tree
+also folders holding only those. `/api/tree` marks them `quickSkip` and still lists them, so links
+to them and their backlinks work.
 
 ## Rendering
 

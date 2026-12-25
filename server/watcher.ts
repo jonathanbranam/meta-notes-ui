@@ -2,7 +2,11 @@ import { watch, type FSWatcher } from "node:fs";
 import { readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import type { ChangeEvent } from "../shared/types.js";
-import { HIDDEN, isHidden } from "./paths.js";
+import { isHidden, isHiddenName } from "./paths.js";
+
+/** Agents' scratch space, at any depth: neither watched nor reported (the tree still lists it). */
+const isScratch = (rel: string) => /(^|\/)\.bridle\/tmp(\/|$)/.test(rel);
+const isIgnored = (rel: string) => isHidden(rel) || isScratch(rel);
 
 /** Collects keys and flushes them once, `ms` after the last one arrived. */
 export class Debouncer<T> {
@@ -52,7 +56,7 @@ export function watchRoot(
     if (events.length) onEvents(events);
   });
   const note = (kind: string, rel: string) => {
-    if (isHidden(rel)) return;
+    if (isIgnored(rel)) return;
     if (kind === "rename") renamed.add(rel);
     debouncer.add(rel);
   };
@@ -91,7 +95,7 @@ export function watchRoot(
       w = watch(path.join(root, rel), (kind, name) => {
         if (!name) return;
         const child = rel ? `${rel}/${name.toString()}` : name.toString();
-        if (isHidden(child)) return;
+        if (isIgnored(child)) return;
         note(kind, child);
         if (kind === "rename") {
           stat(path.join(root, child)).then(
@@ -114,8 +118,8 @@ export function watchRoot(
     for (const e of entries) {
       const child = rel ? `${rel}/${e.name}` : e.name;
       if (e.isDirectory()) {
-        if (!HIDDEN.has(e.name)) await watchTree(child, announce);
-      } else if (announce && !isHidden(child)) note("rename", child);
+        if (!isHiddenName(e.name) && !isScratch(child)) await watchTree(child, announce);
+      } else if (announce && !isIgnored(child)) note("rename", child);
     }
   };
   void watchTree("");

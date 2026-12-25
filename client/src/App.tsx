@@ -25,7 +25,7 @@ import { WeekView } from "./WeekView";
 import { parseWeekPath, WEEK_PATH, weekPath } from "./week";
 import { isDedicated, isMobileWidth, LISTS_PATH, listOf, messageSite, NOW_TAB_PATH, pageForTab, remember, TASKS_TAB_PATH, tabOf, topBarShows, type TabMemory } from "./tabs";
 import { FiredAlerts, TODAY_PATH, TodayView, useToday } from "./TodayView";
-import { embedImages, fileUrl, flattenFiles, frontmatterLines, isImage, isNote, quickOpen, resolveFile, stripFrontmatter } from "./notes";
+import { embedImages, fileUrl, flattenFiles, frontmatterLines, isImage, isNote, quickOpen, resolveFile, stripFrontmatter, visibleTree } from "./notes";
 import { readLastPage, startHash, writeLastPage } from "./last-page";
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -578,6 +578,7 @@ export function App() {
   };
 
   const files = useMemo(() => flattenFiles(tree), [tree]);
+  const shownTree = useMemo(() => visibleTree(tree), [tree]);
   const filePaths = useMemo(() => new Set(files.map((f) => f.path)), [files]);
   const { today, nowMinutes } = clock(now);
   const [tagAliases, setTagAliases] = useState<Record<string, string>>({});
@@ -663,7 +664,7 @@ export function App() {
         <button className="tree-collapse" onClick={() => setPane({ ...pane, collapsed: true })} aria-label="Hide the file tree">
           &lt;&lt;
         </button>
-        <TreeView nodes={tree} current={path} onOpen={open} />
+        <TreeView nodes={shownTree} current={path} onOpen={open} />
       </nav>
       <div className="tree-resize" onPointerDown={startResize} role="separator" aria-label="Resize the file tree" />
       {pane.collapsed && (

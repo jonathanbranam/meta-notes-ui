@@ -10,6 +10,15 @@ export function flattenFiles(nodes: TreeNode[]): TreeNode[] {
   return nodes.flatMap((n) => (n.type === "file" ? [n] : flattenFiles(n.children ?? [])));
 }
 
+/** The tree as drawn: no file marked `quickSkip`, no folder left empty by that. Links still use the full list. */
+export function visibleTree(nodes: TreeNode[]): TreeNode[] {
+  return nodes.flatMap((n) => {
+    if (n.type === "file") return n.quickSkip ? [] : [n];
+    const children = visibleTree(n.children ?? []);
+    return children.length ? [{ ...n, children }] : [];
+  });
+}
+
 /** Files, not marked `quickSkip`, whose path contains every word of the query (case-insensitive), name matches first. */
 export function quickOpen(files: TreeNode[], query: string, limit = 20): TreeNode[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);

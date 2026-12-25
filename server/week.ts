@@ -4,7 +4,7 @@ import { parseTimeBlock } from "../shared/today.js";
 import type { TodayTask } from "../shared/types.js";
 import { daySlots, readLog, type CalEvent, type CliEntry, type DaySlots, type LogError } from "../shared/week.js";
 import { runMetaNotes } from "./edits.js";
-import { confine } from "./paths.js";
+import { confine, servable } from "./paths.js";
 
 export interface WeekDay extends DaySlots {
   date: string;
@@ -65,7 +65,8 @@ export async function buildWeek(root: string, start: string, count: number, now?
     }),
   ]);
   const calDays = calendar.ok ? ((calendar.days as { date: string; events?: CalEvent[] }[] | undefined) ?? []) : [];
-  const due = (tasks.ok ? ((tasks.tasks as TodayTask[] | undefined) ?? []) : []).filter((t) => t.due);
+  const found = tasks.ok ? ((tasks.tasks as TodayTask[] | undefined) ?? []) : [];
+  const due = (await servable(root, found, (t) => t.file)).filter((t) => t.due);
   const days = dates.map((date, i): WeekDay => {
     const { text, note, entries } = perDay[i];
     const isToday = date === today.date;

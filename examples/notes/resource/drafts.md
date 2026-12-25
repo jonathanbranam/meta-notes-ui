@@ -1,3 +1,3 @@
 # Drafts
 
-See [[.drafts/flour|flour scraps]].
+See [[.drafts/flour|the flour draft]].

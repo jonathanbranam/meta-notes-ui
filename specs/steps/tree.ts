@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { afterEach, expect } from "vitest";
 import type { Steps } from "vitest-bridle";
 import type { ChangeEvent, TreeNode } from "../../shared/types.js";
-import { flattenFiles, quickOpen } from "../../client/src/notes.js";
+import { flattenFiles, quickOpen, visibleTree } from "../../client/src/notes.js";
 import { joinLoads } from "../../client/src/join-loads.js";
 import { createApp } from "../../server/app.js";
 import { makeFixtureRoot } from "../../server/fixture.js";
@@ -167,6 +167,42 @@ export function treeSteps(steps: Steps) {
   steps.when(/^quick open lists a root with no git repository$/, (w) => quickRoot(w, false));
   steps.then(/^quick open offers "([^"]+)"$/, async (w, p) => expect(await offered(w, p)).toBe(true));
   steps.then(/^quick open does not offer "([^"]+)"$/, async (w, p) => expect(await offered(w, p)).toBe(false));
+
+  steps.then(/^the file tree draws no (.+)$/, async (w, list) => {
+    const drawn = flatten(visibleTree(await treeOf(w))).map((n) => n.path);
+    for (const [, p] of list.matchAll(/"([^"]+)"/g)) expect(drawn).not.toContain(p);
+  });
+  steps.then(/^the file tree draws "([^"]+)" and "([^"]+)"$/, async (w, a, b) => {
+    const drawn = flatten(visibleTree(await treeOf(w))).map((n) => n.path);
+    expect(drawn).toEqual(expect.arrayContaining([a, b]));
+  });
+
+  steps.when(/^a watched root has "\.bridle\/tmp" created after start and a file written in it$/, async (w) => {
+    await watcherFor(w, (root) => mkdir(path.join(root, "a")));
+    await until(() => w.watcher.watched().length > 0);
+    await mkdir(file(w, ".bridle/tmp/sub"), { recursive: true });
+    await writeFile(file(w, ".bridle/tmp/x.md"), "1");
+    await writeFile(file(w, ".bridle/tmp/sub/y.md"), "1");
+    await sleep(150);
+    await writeFile(file(w, ".bridle/tmp/x.md"), "2");
+  });
+  steps.when(/^a note "n\.md" is then written in that root$/, async (w) => {
+    await writeFile(file(w, "n.md"), "1");
+  });
+  steps.then(/^no event under "\.bridle\/tmp" arrives and it is not watched$/, async (w) => {
+    await sleep(150);
+    expect(events(w).filter((e) => e.path.startsWith(".bridle/tmp"))).toEqual([]);
+    expect((w.watcher.watched() as string[]).filter((d) => d.startsWith(".bridle/tmp"))).toEqual([]);
+  });
+
+  steps.when(/^"\.env" and "\.env\.local" are written in a watched root and then "n\.md"$/, async (w) => {
+    await watcherFor(w);
+    for (const rel of [".env", ".env.local", "n.md"]) await writeFile(file(w, rel), "1");
+  });
+  steps.then(/^no event for an env file arrives$/, async (w) => {
+    await sleep(150);
+    expect(events(w).filter((e) => e.path.includes(".env"))).toEqual([]);
+  });
 
   steps.then(/^the note text is "(.*)"$/, async (w, text) => {
     w.note = await w.res.json();

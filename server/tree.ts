@@ -1,7 +1,7 @@
 import { readdir } from "node:fs/promises";
 import path from "node:path";
 import type { TreeNode } from "../shared/types.js";
-import { HIDDEN } from "./paths.js";
+import { isHiddenName } from "./paths.js";
 
 /** The PPARA folders, listed before other folders. */
 export const PPARA_ORDER = ["plan", "project", "area", "resource", "archive"];
@@ -35,7 +35,7 @@ export async function listTree(root: string, rel = "", read = readEntries): Prom
   }
   const nodes: TreeNode[] = [];
   for (const e of entries) {
-    if (HIDDEN.has(e.name)) continue;
+    if (isHiddenName(e.name)) continue;
     const childRel = rel ? `${rel}/${e.name}` : e.name;
     if (e.isDirectory()) {
       const children = await listTree(root, childRel, read);

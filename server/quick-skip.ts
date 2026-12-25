@@ -21,7 +21,7 @@ async function gitIgnored(root: string): Promise<string[]> {
   }
 }
 
-/** Marks the files quick open leaves out: under a dot name, or ignored by git. The tree keeps them all. */
+/** Marks the files quick open and the file tree leave out: under a dot name, or ignored by git. The response keeps them all. */
 export async function markQuickSkip(root: string, tree: Promise<TreeNode[]>): Promise<TreeNode[]> {
   const [nodes, ignored] = await Promise.all([tree, gitIgnored(root)]);
   const files = new Set(ignored.filter((p) => !p.endsWith("/")));

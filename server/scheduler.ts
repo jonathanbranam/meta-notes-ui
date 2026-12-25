@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import type { ChangeEvent, TodayTask } from "../shared/types.js";
 import { buildAlerts, parseTimeBlock, type Alert } from "../shared/today.js";
 import { runMetaNotes } from "./edits.js";
-import { confine } from "./paths.js";
+import { confine, servable } from "./paths.js";
 import type { PushStore } from "./push.js";
 
 /** An alert later than this when the server finds it unsent is skipped, not sent (design/web-push.md, "Missed sends"). */
@@ -30,7 +30,7 @@ export function cliInputs(root: string): () => Promise<Inputs> {
         // no readable daily note: only the tasks alert
       }
     }
-    return { tasks: (tasks.tasks as TodayTask[] | undefined) ?? [], daily: text };
+    return { tasks: await servable(root, (tasks.tasks as TodayTask[] | undefined) ?? [], (t) => t.file), daily: text };
   };
 }
 
