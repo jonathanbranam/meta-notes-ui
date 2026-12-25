@@ -2,11 +2,13 @@
 id = "mu-gkc4"
 title = "File tree lists hidden and git-ignored files, and .env files can be opened"
 kind = "fix"
-state = "open"
+state = "integrated"
 created_at = "2026-12-25T02:19:41.852Z"
-updated_at = "2026-12-25T02:33:04.702461865Z"
+updated_at = "2026-12-25T02:33:20.344745805Z"
 created_by = "external:aide"
 watchers = ["external:aide"]
+commit = "14a0ecb"
+summary = "Dot-named and git-ignored files are off the file tree; .env and .env.* are never listed, served, edited or watched, and CLI results naming them are filtered out; .bridle/tmp is no longer watched. v0.33.6."
 ticket = "gkc4"
 +++
 
@@ -41,3 +43,6 @@ Read the server, client, README and spec diff (not specs/steps). Clicked through
 - Week open, .bridle/tmp already there, 1000 files created and deleted in it: no requests at all. When .bridle itself is first created, one reload follows; fine. An ordinary new note still showed up live.
 - Tasks filter: /api/tasks/due returned the same 18 tasks as the CLI. On the human's notes (read-only, same rule reimplemented in a script): 0 of 140 dated tasks and 0 of 17 lists would be dropped.
 npm run check not rerun by me. meta-notes reading .env.md files and symlinks: not filed, since the UI now filters them.
+
+### note · agent:manager-3 · 2026-12-25T02:33:20.069Z
+integrated: 14a0ecb
