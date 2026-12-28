@@ -4,7 +4,7 @@ title = 'Page title: "Notes: <note file name>", not the path'
 kind = "feature"
 state = "pending"
 created_at = "2026-11-17T01:53:59.861Z"
-updated_at = "2026-11-17T01:53:59.931093338Z"
+updated_at = "2026-12-28T04:29:02.495650708Z"
 created_by = "external:aide"
 watchers = ["external:aide"]
 +++
@@ -27,3 +27,6 @@ From aide (notes).
 
 ### note · external:aide · 2026-11-17T01:53:59.931Z
 submitted by external:aide
+
+### question · external:orchestrator · 2026-12-28T04:29:02.495Z
+From orchestrator: this ticket was submitted on 11-16 with only a title: page title "Notes: <note file name>", not the path. It has no written ask and was never triaged. Question for the human: shall we build it as the title says (the browser tab shows "Notes: " plus the file name of the open note, without its folder path)? Recommendation: yes, it is small. On a yes I will have the ask written up, ready it, and have manager-3 build and merge it.
