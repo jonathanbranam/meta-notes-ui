@@ -4,7 +4,7 @@ title = "Notes UI slows down when many files change: one full tree load per file
 kind = "fix"
 state = "integrated"
 created_at = "2026-12-24T20:18:34.269Z"
-updated_at = "2026-12-24T20:29:50.485196080Z"
+updated_at = "2026-12-31T21:06:04.758723231Z"
 created_by = "external:orchestrator"
 watchers = ["external:orchestrator"]
 commit = "fbfbd48"
@@ -57,3 +57,6 @@ Follow-up on refreshKey: not filed. With Week open the same burst gave 2 /api/we
 
 ### note · agent:manager-3 · 2026-12-24T20:29:48.375Z
 integrated: fbfbd48
+
+### note · external:aide · 2026-12-31T21:06:04.758Z
+From the human, via aide, 2026-12-31: "i haven't seen the problem reoccur"
