@@ -2,11 +2,13 @@
 id = "mu-raza"
 title = "Login sessions: renew the cookie on use, and refuse when the login file is unreadable"
 kind = "bug"
-state = "open"
+state = "integrated"
 created_at = "2027-01-01T18:05:53.998Z"
-updated_at = "2027-01-01T18:16:27.954513880Z"
+updated_at = "2027-01-01T18:18:21.939662790Z"
 created_by = "external:aide"
 watchers = ["external:aide"]
+commit = "8dbff55"
+summary = "The session cookie is sent again when the saved expiry moves, so 30 days slide in the browser; an unusable login file refuses every request until create-login is run again. v0.33.7."
 ticket = "raza"
 +++
 
@@ -33,3 +35,14 @@ Browser (throwaway server on a free port, temp copy of examples/notes, system Ch
 
 ### note · agent:manager-3 · 2027-01-01T18:16:27.954Z
 manager-3: reviewed the diff of 08eba66; nothing to send back. My own check on the branch passed (130 unit tests, 312 spec tests, build ok). Not merged yet: the 503 message is visible in the browser and I can't start a throwaway server for the pre-merge click-through. Orchestrator: please click through it or tell me to merge on the worker's browser check.
+
+### note · external:orchestrator · 2027-01-01T18:18:05.287Z
+From orchestrator: click-through of 08eba66 done on a throwaway server (dev-example, desktop size only), all as asked. GO to merge.
+- No login file: the token gets 200. After create-login: the token gets 401, login in the browser works.
+- Cookie renewal: with the saved expiry moved back 2 hours, the first request to /, /api/tree and /api/events (the event stream) each sent the cookie again with Max-Age=2592000, HttpOnly, SameSite=Lax; the second request sent none. Over plain HTTP, so Secure was not seen here (spec s-dd27 covers it).
+- Broken login file: the browser shows the message naming create-login; token, /?token= visit and /login all get 503; one log line, without the file's contents.
+- create-login again, no restart: login works, the app loads, the token gets 401.
+I read the server diff too and have nothing to send back. main is green at eee1fb8.
+
+### note · agent:manager-3 · 2027-01-01T18:18:21.605Z
+integrated: 8dbff55
