@@ -56,8 +56,16 @@ export async function verifyLogin(file: LoginFile, username: string, password: s
   return sameString(file.username, username) && hashOk;
 }
 
+/** current() answers this when a login file is there but cannot be used: nothing may pass. */
+export const UNUSABLE = "unusable";
+
+const isLogin = (v: unknown): v is LoginFile => {
+  const f = v as Partial<LoginFile> | null;
+  return [f?.username, f?.salt, f?.hash].every((s) => typeof s === "string") && [f?.N, f?.r, f?.p].every((n) => typeof n === "number");
+};
+
 /** The login and the sessions of one notes root; the login file is stat-ed on use, so no polling. */
-export function createLoginStore(root: string, now: () => number = Date.now) {
+export function createLoginStore(root: string, now: () => number = () => Date.now()) {
   let cached: { sig: string; login: LoginFile | null } = { sig: "", login: null };
   /** sha256 hex of the session id -> expiry (ms). The id itself is never stored. */
   let sessions = new Map<string, { expires: number; saved: number }>();
@@ -83,28 +91,47 @@ export function createLoginStore(root: string, now: () => number = Date.now) {
     await writePrivate(sessionsFile(root), JSON.stringify(live) + "\n");
   }
 
-  /** The current login, or null when there is none. A changed login file drops the sessions. */
-  async function current(): Promise<LoginFile | null> {
+  /** The unusable file already logged, so each one is logged once. */
+  let logged = "";
+
+  /** Logs the error code only: a parse error's message quotes the file. */
+  function unusable(sig: string, err: unknown): typeof UNUSABLE {
+    if (sig !== logged) {
+      const why = (err as NodeJS.ErrnoException).code ?? "not a login file";
+      console.error(`login file ${loginFile(root)} is unusable (${why}); refusing every request until create-login is run again`);
+      logged = sig;
+    }
+    return UNUSABLE;
+  }
+
+  /**
+   * The current login, null when there is no login file, or UNUSABLE (not cached, so it is read
+   * again next time). A changed login file drops the sessions.
+   */
+  async function current(): Promise<LoginFile | null | typeof UNUSABLE> {
     const file = loginFile(root);
     let sig = "";
     try {
       const st = await stat(file);
       sig = `${st.mtimeMs}:${st.size}`;
-    } catch {
-      // no login file
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== "ENOENT") return unusable("stat", err);
     }
     if (sig !== cached.sig) {
       let login: LoginFile | null = null;
       if (sig) {
         try {
-          login = JSON.parse(await readFile(file, "utf8")) as LoginFile;
-        } catch {
-          login = null;
+          const parsed: unknown = JSON.parse(await readFile(file, "utf8"));
+          if (!isLogin(parsed)) return unusable(sig, new Error());
+          login = parsed;
+        } catch (err) {
+          return unusable(sig, err);
         }
       }
       cached = { sig, login };
       await loadSessions();
     }
+    logged = "";
     return cached.login;
   }
 
@@ -118,8 +145,11 @@ export function createLoginStore(root: string, now: () => number = Date.now) {
       await saveSessions();
       return id;
     },
-    /** Is the id a live session? Slides the expiry. */
-    async valid(id: string | undefined): Promise<boolean> {
+    /**
+     * Is the id a live session? Slides the expiry; "renewed" when the new one was saved, which is
+     * when the cookie must be sent again.
+     */
+    async valid(id: string | undefined): Promise<boolean | "renewed"> {
       if (!id) return false;
       const key = digest(id).toString("hex");
       const s = sessions.get(key);
@@ -129,8 +159,9 @@ export function createLoginStore(root: string, now: () => number = Date.now) {
         return false;
       }
       s.expires = now() + SESSION_MS;
-      if (s.expires - s.saved > PERSIST_MS) await saveSessions();
-      return true;
+      if (s.expires - s.saved <= PERSIST_MS) return true;
+      await saveSessions();
+      return "renewed";
     },
     async revoke(id: string | undefined): Promise<void> {
       if (!id) return;

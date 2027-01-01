@@ -132,7 +132,12 @@ requirements above say. Once `<root>/.meta-notes-cache/ui/login` exists it
 SHALL refuse the token (cookie, bearer and `?token=` visit alike) and
 require a session from `/login`: a random id in an HttpOnly, SameSite=Lax
 cookie (Secure over HTTPS), kept server-side only as a hash, expiring after
-30 days unused and revocable. `meta-notes-ui create-login <username>
+30 days unused and revocable. A use that extends the saved expiry (at
+most hourly) SHALL send the cookie again with the same flags and a fresh
+Max-Age. A login file that exists but cannot be read or is not a login SHALL
+refuse every request, the token included, with a message naming
+`create-login`, and be logged without its contents; `create-login` recovers
+without a restart. `meta-notes-ui create-login <username>
 [<password>]` SHALL write the login (scrypt with a random salt, never the
 password, mode 0600) and revoke every session. A failed login SHALL be
 answered after a delay.
@@ -206,6 +211,43 @@ answered after a delay.
 
 - **WHEN** a client requests "/api/tree" with the right token
 - **THEN** the response status is 200
+
+#### Scenario: A used session gets a renewed cookie  {#s-dd27}
+
+*Verification*: **executable**
+
+- **GIVEN** a login "me" with password "pw-123"
+- **WHEN** a client logs in over HTTPS as "me" with password "pw-123"
+- **AND** the session is used 1 minute later
+- **THEN** it sets no session cookie
+- **WHEN** the session is used 120 minutes later
+- **THEN** it renews the session cookie with the same flags and Max-Age
+
+#### Scenario: An unusable login file refuses everything  {#s-ae24}
+
+*Verification*: **executable**
+
+- **GIVEN** a login "me" with password "pw-123"
+- **WHEN** the login file is overwritten with "secret-junk{"
+- **AND** a client requests "/api/tree" with the right token
+- **THEN** the response status is 503
+- **AND** the response and the log name create-login and do not hold "secret-junk"
+- **WHEN** a client visits "/?token=s3cret-token"
+- **THEN** the response status is 503
+- **AND** it sets no cookie
+
+#### Scenario: Setting the login again recovers  {#s-dd56}
+
+*Verification*: **executable**
+
+- **GIVEN** a login "me" with password "pw-123"
+- **WHEN** the login file is overwritten with "secret-junk{"
+- **AND** a client requests "/api/tree" with the right token
+- **THEN** the response status is 503
+- **WHEN** the login is set again as "me" with password "new-pw"
+- **AND** a client logs in as "me" with password "new-pw"
+- **THEN** the response redirects to "/"
+- **AND** a request carrying only that session gets status 200
 
 ### Requirement: Paths are confined to the notes root  {#r-abbc}
 
