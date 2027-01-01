@@ -14,7 +14,7 @@ import { pushRoutes, type PushConfig } from "./push-routes.js";
 import { confine, PathError } from "./paths.js";
 import { markQuickSkip } from "./quick-skip.js";
 import { singleFlight } from "./single-flight.js";
-import { createLoginStore, SESSION_MS, verifyLogin, type LoginStore } from "./login.js";
+import { createLoginStore, SESSION_MS, UNUSABLE, verifyLogin, type LoginStore } from "./login.js";
 import { tokenMatches } from "./token.js";
 import { listTree } from "./tree.js";
 import { dueTaskRoutes } from "./due-tasks.js";
@@ -38,6 +38,9 @@ input,button{display:block;width:100%;box-sizing:border-box;margin:.5rem 0;paddi
 <input name="username" autocomplete="username" placeholder="Username" autofocus required>
 <input name="password" type="password" autocomplete="current-password" placeholder="Password" required>
 <button type="submit">Log in</button></form></body></html>`;
+
+const UNUSABLE_LOGIN =
+  "The login file is unusable, so every request is refused. Run `meta-notes-ui create-login <username>` on the server to set the login again.";
 
 export interface AppOptions {
   /** Real path of the notes root. */
@@ -107,12 +110,14 @@ export function createApp(opts: AppOptions): Hono {
 
   // With no login file: the token on every request (cookie, or `Authorization: Bearer`; `GET /?token=`
   // trades it for the cookie). Once a login file exists the token stops working and a session cookie
-  // from /login is needed instead.
+  // from /login is needed instead. A login file that cannot be used refuses everything.
   app.use("*", async (c, next) => {
     const url = new URL(c.req.url);
     const login = await logins.current();
+    if (login === UNUSABLE) return c.text(UNUSABLE_LOGIN, 503);
     if (login) {
       const secure = url.protocol === "https:" || c.req.header("x-forwarded-proto") === "https";
+      const sessionCookie = { httpOnly: true, secure, sameSite: "Lax", path: "/", maxAge: SESSION_MS / 1000 } as const;
       if (url.pathname === "/login" && c.req.method === "GET") return c.html(loginPage(""));
       if (url.pathname === "/login" && c.req.method === "POST") {
         const form = await c.req.parseBody().catch(() => ({}) as Record<string, unknown>);
@@ -122,13 +127,7 @@ export function createApp(opts: AppOptions): Hono {
           await new Promise((r) => setTimeout(r, failDelay));
           return c.html(loginPage("Wrong username or password."), 401);
         }
-        setCookie(c, SESSION_COOKIE, await logins.start(), {
-          httpOnly: true,
-          secure,
-          sameSite: "Lax",
-          path: "/",
-          maxAge: SESSION_MS / 1000,
-        });
+        setCookie(c, SESSION_COOKIE, await logins.start(), sessionCookie);
         return c.redirect("/", 303);
       }
       if (url.pathname === "/logout" && c.req.method === "POST") {
@@ -136,11 +135,16 @@ export function createApp(opts: AppOptions): Hono {
         deleteCookie(c, SESSION_COOKIE, { path: "/" });
         return c.redirect("/login", 303);
       }
-      if (!(await logins.valid(getCookie(c, SESSION_COOKIE)))) {
+      const id = getCookie(c, SESSION_COOKIE);
+      const session = await logins.valid(id);
+      if (!id || !session) {
         deleteCookie(c, SESSION_COOKIE, { path: "/" });
         return c.req.method === "GET" && url.pathname === "/" ? c.redirect("/login") : c.text("unauthorized", 401);
       }
-      return next();
+      await next();
+      // After next(), so it lands on whatever response the route made.
+      if (session === "renewed") setCookie(c, SESSION_COOKIE, id, sessionCookie);
+      return;
     }
     const bearer = c.req.header("authorization")?.replace(/^Bearer /i, "");
     if (c.req.method === "GET" && url.pathname === "/" && url.searchParams.has("token")) {

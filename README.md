@@ -6,7 +6,7 @@ change, with editing and tools tailored to meta-notes' conventions (wiki
 links, tasks, the Time Block and Time Log, frontmatter), alerts and
 reminders. Roughly Obsidian, with plugins for one person's system.
 
-Status: v0.33.6, v1 in development.
+Status: v0.33.7, v1 in development.
 
 ## How it fits
 
@@ -53,8 +53,11 @@ node <clone>/dist/server/index.js --root <notes root> [--port N] [--host H] --to
   Running it again replaces the login and revokes every session. While that file exists the
   token (cookie, bearer, `?token=`) stops working and the server needs a session from
   `/login` (HttpOnly, SameSite=Lax, Secure over HTTPS; ids stored hashed in `sessions.json`;
-  30 days, sliding on use; **Log out** in the Menu revokes this device). A failed login
-  waits one second. One user only. With no login file the token works as above.
+  30 days, sliding on use, with the cookie sent again when the saved expiry moves, at most
+  hourly; **Log out** in the Menu revokes this device). A failed login
+  waits one second. One user only. With no login file the token works as above. A login file
+  that cannot be read or parsed refuses every request, token included (503, and a line in the
+  server log), until `create-login` is run again; no restart needed.
 - On listen it writes `<root>/.meta-notes-cache/ui/server.json`
   (`pid`, `host`, `port`, `url`, `version`) and removes it on exit.
 - It lists and serves every file under the root: notes are read and edited

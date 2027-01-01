@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, readFile, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterAll, expect } from "vitest";
+import { afterAll, expect, vi } from "vitest";
 import type { Steps } from "vitest-bridle";
 import { createApp } from "../../server/app.js";
 import { makeFixtureRoot } from "../../server/fixture.js";
@@ -193,6 +193,43 @@ export function accessSteps(steps: Steps) {
     });
     const m = /mn_ui_session=([^;]+)/.exec(w.res.headers.get("set-cookie") ?? "");
     if (m) w.session = `mn_ui_session=${m[1]}`;
+  });
+  steps.when(/^a client logs in over HTTPS as "([^"]+)" with password "([^"]+)"$/, async (w, user, pass) => {
+    const app = await appFor(w);
+    const res = await app.request("/login", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded", "x-forwarded-proto": "https" },
+      body: new URLSearchParams({ username: user, password: pass }),
+    });
+    w.loginCookie = res.headers.get("set-cookie") ?? "";
+    w.session = w.loginCookie.split(";")[0];
+    w.at = Date.now();
+  });
+  steps.when(/^the session is used (\d+) minutes? later$/, async (w, n) => {
+    w.at += Number(n) * 60_000;
+    const clock = vi.spyOn(Date, "now").mockReturnValue(w.at);
+    try {
+      w.res = await w.app.request("/api/version", { headers: { cookie: w.session, "x-forwarded-proto": "https" } });
+    } finally {
+      clock.mockRestore();
+    }
+    expect(w.res.status).toBe(200);
+  });
+  steps.then(/^it renews the session cookie with the same flags and Max-Age$/, (w) => {
+    expect(w.loginCookie).toContain("Max-Age=2592000");
+    expect(w.loginCookie).toContain("Secure");
+    expect(w.res.headers.get("set-cookie")).toBe(w.loginCookie);
+  });
+  steps.when(/^the login file is overwritten with "([^"]+)"$/, async (w, text) => {
+    await writeFile(loginFile(w.root), text);
+    w.log = vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+  steps.then(/^the response and the log name create-login and do not hold "([^"]+)"$/, async (w, junk) => {
+    for (const text of [await w.res.text(), w.log.mock.calls.flat().join(" ")]) {
+      expect(text).toContain("create-login");
+      expect(text).not.toContain(junk);
+    }
+    w.log.mockRestore();
   });
   steps.then(/^the session cookie is HttpOnly and SameSite=Lax$/, (w) => {
     const cookie = w.res.headers.get("set-cookie") ?? "";
